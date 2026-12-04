@@ -1,94 +1,38 @@
 {
-  "generated_at": "2026-12-04T03:18:13+00:00",
-  "model": "models/model.pkl",
-  "mlflow_run_id": "35cbc0c1882542e9bea9a576d85bf114",
-  "contract_version": "1.0.0",
-  "test_rows": 30,
-  "classes": {
-    "0": "setosa",
-    "1": "versicolor",
-    "2": "virginica"
-  },
+  "generated_at": "2026-12-04T03:30:06+00:00",
+  "mlflow_run_id": "836849118afe446d84ed914d5009acbf",
   "metrics": {
-    "accuracy": 0.9,
-    "f1_macro": 0.8997,
-    "precision_macro": 0.9024,
-    "recall_macro": 0.9,
-    "confusion_matrix": [
-      [
-        10,
-        0,
-        0
-      ],
-      [
-        0,
-        9,
-        1
-      ],
-      [
-        0,
-        2,
-        8
-      ]
+    "cv_accuracy_media": 0.95,
+    "cv_accuracy_desv": 0.0349,
+    "train_accuracy": 1.0,
+    "test_accuracy": 0.9,
+    "test_f1_macro": 0.8997
+  },
+  "confusion_matrix_test": [
+    [
+      10,
+      0,
+      0
+    ],
+    [
+      0,
+      9,
+      1
+    ],
+    [
+      0,
+      2,
+      8
     ]
-  },
-  "train_accuracy": 1.0,
-  "baseline": {
-    "strategy": "clase mayoritaria del train",
-    "majority_class": 0,
-    "accuracy": 0.3333
-  },
-  "cv_metrics": {
-    "cv_accuracy_mean": 0.95,
-    "cv_accuracy_std": 0.0349,
-    "cv_f1_macro_mean": 0.9494,
-    "cv_f1_macro_std": 0.0355,
-    "cv_precision_macro_mean": 0.9585,
-    "cv_precision_macro_std": 0.0275,
-    "cv_recall_macro_mean": 0.95,
-    "cv_recall_macro_std": 0.0349,
-    "train_accuracy": 1.0
-  },
-  "feature_importances": [
-    {
-      "variable": "petal_width",
-      "importancia": 0.4372
-    },
-    {
-      "variable": "petal_length",
-      "importancia": 0.4315
-    },
-    {
-      "variable": "sepal_length",
-      "importancia": 0.1163
-    },
-    {
-      "variable": "sepal_width",
-      "importancia": 0.015
-    }
   ],
-  "quality_gates": [
-    {
-      "gate": "accuracy",
-      "value": 0.9,
-      "operator": ">=",
-      "threshold": 0.8,
-      "status": "PASS"
-    },
-    {
-      "gate": "f1_macro",
-      "value": 0.8997,
-      "operator": ">=",
-      "threshold": 0.8,
-      "status": "PASS"
-    },
-    {
-      "gate": "accuracy_vs_linea_base",
-      "value": 0.9,
-      "operator": ">=",
-      "threshold": 0.5333,
-      "status": "PASS"
-    }
-  ],
-  "gate_passed": true
+  "feature_importances": {
+    "sepal_length": 0.1163,
+    "sepal_width": 0.015,
+    "petal_length": 0.4315,
+    "petal_width": 0.4372
+  },
+  "environment": {
+    "python": "3.12.14",
+    "scikit-learn": "1.9.1"
+  }
 }

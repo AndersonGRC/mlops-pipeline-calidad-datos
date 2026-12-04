@@ -1,55 +1,41 @@
 {
   "project": {
     "name": "mlops-pipeline-calidad-datos",
-    "description": "Pipeline reproducible de entrenamiento y validación para clasificar especies de Iris (Actividad 2.1)",
     "random_seed": 42
   },
   "paths": {
     "contract": "data_contract.json",
     "raw_data": "data/raw/iris.csv",
-    "validated_data": "data/interim/iris_validado.csv",
-    "quarantine_data": "data/quarantine/iris_rechazados.csv",
     "train_data": "data/processed/train.csv",
     "test_data": "data/processed/test.csv",
     "model": "models/model.pkl",
-    "model_metadata": "models/model_metadata.json",
-    "contract_report": "reports/contract_check.json",
     "validation_report": "reports/validation_report.json",
     "metrics_report": "reports/metrics.json",
-    "prediction_report": "reports/prediction_example.json",
     "pipeline_summary": "reports/pipeline_summary.json",
     "log_file": "logs/pipeline.log"
   },
+  "split": {
+    "test_size": 0.2
+  },
   "validation": {
-    "min_rows": 120,
+    "min_rows_train": 100,
+    "min_rows_test": 20,
     "max_invalid_ratio": 0.0,
     "max_duplicate_ratio": 0.0,
     "min_class_ratio": 0.20,
     "max_issues_in_report": 50
   },
-  "split": {
-    "test_size": 0.2,
-    "stratify": true
-  },
   "model": {
-    "algorithm": "RandomForestClassifier",
-    "hyperparameters": {
-      "n_estimators": 100,
-      "max_depth": null,
-      "n_jobs": 1
-    },
+    "n_estimators": 100,
     "cv_folds": 5
   },
   "mlflow": {
     "enabled": true,
     "tracking_uri": "sqlite:///mlflow.db",
     "experiment_name": "Proyecto_Final_Grado",
-    "run_name": "iris-random-forest",
-    "registered_model_artifact": "iris_model"
+    "run_name": "iris-random-forest"
   },
   "quality_gates": {
-    "min_accuracy": 0.80,
-    "min_f1_macro": 0.80,
-    "min_accuracy_lift_over_baseline": 0.20
+    "min_accuracy": 0.80
   }
 }

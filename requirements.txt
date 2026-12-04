@@ -1,6 +1,6 @@
-# Versiones fijadas para reproducibilidad (probadas con Python 3.12.14).
-# La validación de datos (src/data_validation.py) NO usa ninguna de estas
-# librerías: solo la biblioteca estándar de Python.
+# Versiones exactas con las que probé el proyecto (Python 3.12).
+# Ojo: la validación de datos (src/validate_data.py) no usa ninguna de estas
+# librerías, solo la biblioteca estándar de Python.
 scikit-learn==1.9.1
 pandas==3.1.2
 numpy==2.5.5

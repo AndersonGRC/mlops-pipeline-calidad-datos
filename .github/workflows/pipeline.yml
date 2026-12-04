@@ -1,42 +1,37 @@
 name: pipeline
 
-# Reproduce el pipeline completo desde cero en una máquina limpia en cada push:
-# si `make all` falla aquí, el pipeline no es reproducible.
+# Cada vez que subo cambios, GitHub corre el proyecto desde cero en una
+# máquina limpia. Si falla aquí, es que no se puede reproducir.
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
-  make-all:
+  pipeline:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      MLFLOW_DISABLE_TELEMETRY: "true"
-      DO_NOT_TRACK: "true"
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
 
-      - name: Instalar dependencias
-        run: make install PYTHON=python
+      - name: Instalar librerías
+        run: pip install -r requirements.txt
 
-      - name: Ejecutar el pipeline completo (un solo comando)
-        run: make all PYTHON=python
+      - name: Correr el pipeline con un solo comando
+        run: python run_pipeline.py
 
       - name: Romper el pipeline a propósito (7 casos de la clase)
-        run: make experimento PYTHON=python
+        run: python romper_datos.py
 
-      - name: Publicar logs y reportes
+      - name: Guardar logs y reportes
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: evidencias-pipeline
+          name: evidencias
           path: |
             logs/
             reports/
-            data/quarantine/
+            experimento/logs/

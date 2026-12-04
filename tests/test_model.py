@@ -1,102 +1,76 @@
-"""Pruebas de los artefactos del pipeline (equivalente a tests/test_model.py de la clase).
+"""Pruebas automatizadas del modelo (etapa 4 del pipeline).
 
-Se ejecutan después del entrenamiento (`make all`). Si los artefactos aún no
-existen, se omiten con un mensaje claro en vez de fallar.
+Son los mismos 10 chequeos que se mostraron en clase: que existan los
+archivos, que los datos estén bien, que el modelo exista y cargue, que tenga
+la accuracy mínima y que el contrato funcione.
 """
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
+import joblib
+import pandas as pd
 import pytest
 
-from src.validate_data import load_contract
 from src.utils import load_config, path_from_config
+from src.validate_data import feature_fields, load_contract, verify_contract_examples
 
-pd = pytest.importorskip("pandas")
-joblib = pytest.importorskip("joblib")
-
-ROOT = Path(__file__).resolve().parent.parent
 CONFIG = load_config()
 CONTRACT = load_contract(path_from_config(CONFIG, "contract"))
+FEATURES = [f["name"] for f in feature_fields(CONTRACT)]
 TARGET = CONTRACT["training_data"]["target"]["name"]
-CLASSES = set(CONTRACT["training_data"]["target"]["allowed_values"])
-FEATURES = [f["name"] for f in CONTRACT["fields"] if f["role"] == "feature"]
-MODEL = path_from_config(CONFIG, "model")
 TRAIN = path_from_config(CONFIG, "train_data")
 TEST = path_from_config(CONFIG, "test_data")
+MODEL = path_from_config(CONFIG, "model")
 
-needs_artifacts = pytest.mark.skipif(
-    not (MODEL.exists() and TRAIN.exists() and TEST.exists()),
-    reason="Artefactos no generados: ejecute `make all` (o `python run_pipeline.py`)",
-)
+pytestmark = pytest.mark.skipif(not MODEL.exists(), reason="Primero corra: python run_pipeline.py")
 
 
-@needs_artifacts
-def test_processed_files_exist_and_are_not_empty():
-    train, test = pd.read_csv(TRAIN), pd.read_csv(TEST)
-    assert len(train) == 120 and len(test) == 30
+def test_01_archivos_de_procesamiento_existen():
+    assert TRAIN.exists() and TEST.exists()
 
 
-@needs_artifacts
-def test_processed_data_has_contract_columns_and_no_nulls():
-    for df in (pd.read_csv(TRAIN), pd.read_csv(TEST)):
-        assert set(FEATURES + [TARGET]) <= set(df.columns)
-        assert not df.isna().any().any(), "los datos procesados no deben tener nulos"
+def test_02_datos_no_estan_vacios():
+    assert len(pd.read_csv(TRAIN)) > 0 and len(pd.read_csv(TEST)) > 0
 
 
-@needs_artifacts
-def test_target_domain():
-    for df in (pd.read_csv(TRAIN), pd.read_csv(TEST)):
-        assert set(df[TARGET].unique()) <= CLASSES
+def test_03_tienen_las_columnas_del_contrato():
+    for path in (TRAIN, TEST):
+        assert set(FEATURES + [TARGET]) <= set(pd.read_csv(path).columns)
 
 
-@needs_artifacts
-def test_split_is_stratified_and_has_no_leakage():
-    train, test = pd.read_csv(TRAIN), pd.read_csv(TEST)
-    assert set(train["id_muestra"]).isdisjoint(test["id_muestra"]), "fuga de datos train/test"
-    assert set(train[TARGET].value_counts()) == {40} and set(test[TARGET].value_counts()) == {10}
+def test_04_no_hay_valores_nulos():
+    for path in (TRAIN, TEST):
+        assert not pd.read_csv(path)[FEATURES + [TARGET]].isna().any().any()
 
 
-@needs_artifacts
-def test_model_exists_and_loads():
+def test_05_especie_solo_toma_valores_validos():
+    allowed = set(CONTRACT["training_data"]["target"]["allowed_values"])
+    for path in (TRAIN, TEST):
+        assert set(pd.read_csv(path)[TARGET].unique()) <= allowed
+
+
+def test_06_archivo_del_modelo_existe():
+    assert MODEL.exists()
+
+
+def test_07_modelo_se_puede_cargar():
     model = joblib.load(MODEL)
-    assert hasattr(model, "predict") and sorted(int(c) for c in model.classes_) == sorted(CLASSES)
+    assert hasattr(model, "predict")
 
 
-@needs_artifacts
-def test_model_accuracy_meets_minimum():
-    """Umbral de la clase: accuracy en test >= 0.80 (y F1 macro >= 0.80)."""
-    from src.evaluate import compute_metrics
-    from src.features import to_model_frame
-
-    test = pd.read_csv(TEST, dtype={"id_muestra": str})
-    y_pred = joblib.load(MODEL).predict(to_model_frame(test, CONTRACT))
-    metrics = compute_metrics(test[TARGET], y_pred, sorted(CLASSES))
-    assert metrics["accuracy"] >= CONFIG["quality_gates"]["min_accuracy"]
-    assert metrics["f1_macro"] >= CONFIG["quality_gates"]["min_f1_macro"]
+def test_08_accuracy_minima_en_test():
+    test = pd.read_csv(TEST)
+    accuracy = joblib.load(MODEL).score(test[FEATURES], test[TARGET])
+    minimo = CONFIG["quality_gates"]["min_accuracy"]
+    assert accuracy >= minimo, f"accuracy {accuracy:.2f} < {minimo}"
 
 
-@needs_artifacts
-@pytest.mark.parametrize("kind, status", [("valid", "accepted"), ("invalid", "rejected")])
-def test_inference_respects_contract(kind, status):
-    from src.predict import predict
-
-    model = joblib.load(MODEL)
-    labels = set(CONTRACT["training_data"]["target"]["labels"].values())
-    for example in CONTRACT["examples"][kind]:
-        response = predict(example["payload"], CONTRACT, model)
-        assert response["status"] == status, example["id"]
-        if status == "accepted":
-            p = response["predicciones"][0]
-            assert p["especie"] in labels and 0.0 <= p["probabilidad"] <= 1.0
-        else:
-            assert response["http_status"] == 422 and response["errores"]
-
-
-@needs_artifacts
-def test_reports_were_written():
+def test_09_datos_pasaron_la_validacion_del_contrato():
     report = json.loads(path_from_config(CONFIG, "validation_report").read_text(encoding="utf-8"))
-    assert report["gate_passed"] is True
-    assert {c["check"] for c in report["dataset_checks"]} >= {
-        "esquema_columnas", "volumen_minimo", "proporcion_invalidos", "claves_duplicadas", "balance_clases"}
+    assert report["passed"] is True
+
+
+def test_10_contrato_rechaza_los_casos_invalidos():
+    for example in verify_contract_examples(CONTRACT):
+        assert example["status"] == "PASS", example

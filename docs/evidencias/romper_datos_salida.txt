@@ -1,0 +1,10 @@
+caso  esperaba que se detuviera en  se detuvo en  resultado
+0     ninguna                       ninguna       OK  | Datos originales, sin daño
+1     validate                      validate      OK  | Alguien escribió la palabra 'cinco' en lugar de un número
+2     validate                      validate      OK  | Un sensor falló y dejó una celda vacía en petal_width
+3     validate                      validate      OK  | Un registro se digitó en milímetros y no en centímetros
+4     validate                      validate      OK  | Aparece una especie con código 3, que no existe
+5     validate                      validate      OK  | La extracción olvidó traer todas las flores virginica
+6     test                          test          OK  | El 40 % de las etiquetas quedó mal asignado
+7     validate                      validate      OK  | Las 30 flores de prueba también se copiaron en entrenamiento
+El detalle de cada caso queda en experimento/logs/pipeline.log

@@ -1,38 +1,32 @@
-"""Validación de datos de entrada guiada por el Contrato de Datos.
+"""Etapa 2: revisar los datos contra el contrato (data_contract.json).
 
-Este módulo usa solo la biblioteca estándar de Python; no depende de pandas,
-Great Expectations ni Pydantic. Todas las reglas salen de
-``data_contract.json``, la única fuente de verdad: si cambia el
-contrato, cambia la validación sin tocar el código.
+Todo está hecho con la biblioteca estándar de Python (csv, re, math...), sin
+pandas ni librerías de validación, como pide la actividad. Las reglas no están
+escritas en el código: se leen del contrato, así que si cambio el contrato
+cambia la validación.
 
-Controles por registro:
-    required          el campo obligatorio está presente
-    unexpected_field  no llegan campos fuera del contrato
-    not_null          el campo no admite nulos (None, NaN, "", "NA", ...)
-    type              tipo correcto: integer, number, boolean o string; no
-                      acepta bool como entero ni NaN/inf como número
-    min / max         rango lógico (inclusivo)
-    allowed_values    dominio de las categorías
-    pattern           formato con expresión regular (p. ej. id_muestra)
-    R0x_*             reglas de coherencia entre campos (p. ej. ancho <= largo del pétalo)
+Qué reviso en cada flor (cada fila de train.csv y test.csv):
+    - que estén todas las columnas y no lleguen columnas de más
+    - que no haya valores vacíos o nulos
+    - que cada medida sea un número (no "cinco", ni "5,1", ni NaN)
+    - que las medidas estén en un rango lógico (ni negativas ni en milímetros)
+    - que la especie sea 0, 1 o 2
+    - que el id tenga el formato IRIS-001 y no se repita
+    - dos reglas entre medidas: el pétalo no es más ancho que largo, ni más
+      largo que el sépalo
 
-Controles de conjunto (lote de entrenamiento):
-    esquema de columnas, claves duplicadas, volumen mínimo, proporción de
-    registros inválidos y balance de clases del objetivo.
-
-Uso:
-    python -m src.validate_data              # valida el CSV crudo (etapa validate)
-    python -m src.validate_data --contract   # verifica los ejemplos del contrato
+Y en el conjunto completo: cantidad mínima de flores, que no falte ninguna
+especie y que ninguna flor de test esté también en train (fuga de datos).
+Si algo falla, el pipeline se detiene y el log dice la línea, la columna y
+el motivo.
 """
 from __future__ import annotations
 
-import argparse
 import csv
 import logging
 import math
 import operator
 import re
-import sys
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -41,11 +35,9 @@ from typing import Any, Iterable
 from src.utils import (
     PipelineError,
     QualityGateError,
-    ensure_parent,
     load_config,
     path_from_config,
     read_json,
-    rel,
     require_inputs,
     setup_logging,
     sha256_file,
@@ -314,40 +306,6 @@ def validate_record(
     return clean, issues
 
 
-def validate_payload(
-    payload: dict[str, Any] | list[dict[str, Any]],
-    contract: dict[str, Any],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Valida la entrada de inferencia (JSON): un registro, una lista o {"records": [...]}.
-
-    Returns:
-        (registros_validos, errores). La política es atómica: si hay al menos
-        un error, la solicitud entera se rechaza.
-    """
-    if isinstance(payload, dict) and "records" in payload:
-        records = payload["records"]
-    elif isinstance(payload, dict):
-        records = [payload]
-    else:
-        records = payload
-    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
-        return [], [{"index": None, "field": None, "check": "structure",
-                     "message": "se esperaba un objeto JSON o una lista de objetos"}]
-    max_batch = contract["inference"].get("max_batch_size", 1000)
-    if not records or len(records) > max_batch:
-        return [], [{"index": None, "field": None, "check": "batch_size",
-                     "message": f"el lote debe tener entre 1 y {max_batch} registros"}]
-
-    valid, errors = [], []
-    for idx, record in enumerate(records):
-        clean, issues = validate_record(record, contract, from_text=False)
-        if issues:
-            errors += [{"index": idx, **issue.to_dict()} for issue in issues]
-        else:
-            valid.append(clean)
-    return (valid if not errors else []), errors
-
-
 # --------------------------------------------------------------------------- #
 # Validación de un conjunto de datos (CSV de entrenamiento)
 # --------------------------------------------------------------------------- #
@@ -478,14 +436,6 @@ def _group_counts(counter: Counter[tuple[str, str]], by: str) -> dict[str, int]:
     return dict(sorted(grouped.items(), key=lambda kv: -kv[1]))
 
 
-def _write_csv(path: Path, rows: list[dict[str, Any]], columns: list[str]) -> None:
-    ensure_parent(path)
-    with path.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 # --------------------------------------------------------------------------- #
 # Verificación de los ejemplos del contrato (contract testing)
 # --------------------------------------------------------------------------- #
@@ -519,111 +469,107 @@ def verify_contract_examples(contract: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 # --------------------------------------------------------------------------- #
-# Etapas del pipeline
+# Etapa del pipeline
 # --------------------------------------------------------------------------- #
-def run_contract_check(config: dict[str, Any]) -> dict[str, Any]:
-    """Etapa 'contract': valida la estructura del contrato y sus ejemplos."""
-    contract_path = path_from_config(config, "contract")
-    contract = load_contract(contract_path)
-    LOGGER.info("Contrato %s v%s cargado (%d campos, %d reglas)",
-                contract["contract_name"], contract["version"],
-                len(contract["fields"]), len(contract["rules"]))
-    results = verify_contract_examples(contract)
-    for r in results:
-        log = LOGGER.info if r["status"] == "PASS" else LOGGER.error
-        log("[%s] ejemplo %-6s (se espera %-7s) -> %s", r["status"], r["id"], r["expected"],
-            r["detail"] if r["expected"] == "invalid" else "sin errores")
-    passed = all(r["status"] == "PASS" for r in results)
-    report = {
-        "generated_at": utc_now(),
-        "contract": {"name": contract["contract_name"], "version": contract["version"],
-                     "sha256": sha256_file(contract_path)},
-        "examples": results,
-        "passed": passed,
-    }
-    write_json(path_from_config(config, "contract_report"), report)
-    if not passed:
-        raise QualityGateError("El contrato y el validador no coinciden (revise reports/contract_check.json)")
-    return {"ejemplos_verificados": len(results), "version_contrato": contract["version"]}
+CHECK_LABELS = {
+    "required": "columnas completas",
+    "unexpected_field": "sin columnas de más",
+    "not_null": "sin valores nulos",
+    "type": "tipos de datos correctos",
+    "min": "rangos lógicos",
+    "max": "rangos lógicos",
+    "allowed_values": "especie válida (0, 1, 2)",
+    "pattern": "formato de id_muestra",
+    "duplicate_key": "sin flores repetidas",
+}
+
+
+def _label(check: str) -> str:
+    return CHECK_LABELS.get(check, "reglas entre medidas")
+
+
+def _read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+    with path.open(newline="", encoding="utf-8") as fh:
+        reader = csv.DictReader(fh)
+        return list(reader.fieldnames or []), list(reader)
+
+
+def _validate_file(name: str, path: Path, contract: dict[str, Any], settings: dict[str, Any],
+                   min_rows: int) -> tuple[dict[str, Any], set[str]]:
+    header, rows = _read_csv(path)
+    result = validate_dataset(header, rows, contract, {**settings, "min_rows": min_rows})
+    result.pop("_valid_rows")
+    result.pop("_rejected_rows")
+
+    LOGGER.info("Revisando %s (%d flores) contra el contrato:", name, len(rows))
+    labels: dict[str, int] = {}
+    for fc in result["field_checks"]:
+        label = _label(fc["check"])
+        labels[label] = labels.get(label, 0) + fc["failures"]
+    for label, failures in labels.items():
+        (LOGGER.info if failures == 0 else LOGGER.error)(
+            "  [%s] %s%s", "PASS" if failures == 0 else "FAIL", label,
+            "" if failures == 0 else f" ({failures} fallas)")
+    for gate in result["dataset_checks"]:
+        (LOGGER.info if gate["status"] == "PASS" else LOGGER.error)(
+            "  [%s] %s: %s", gate["status"], gate["check"], gate["detail"])
+    if result["sample_issues"]:
+        LOGGER.error("Validación fallida para %s:", name)
+        for issue in result["sample_issues"][:20]:
+            LOGGER.error("  línea %d, columna %s: %s", issue["linea"], issue["field"], issue["message"])
+    ids = {r.get("id_muestra") for r in rows if r.get("id_muestra")}
+    return result, ids
 
 
 def run(config: dict[str, Any]) -> dict[str, Any]:
-    """Etapa 'validate': valida el CSV crudo y aplica la puerta de calidad."""
     contract_path = path_from_config(config, "contract")
-    raw_path = path_from_config(config, "raw_data")
-    require_inputs(raw_path, hint="Ejecute primero: make data")
     contract = load_contract(contract_path)
+    train_path = path_from_config(config, "train_data")
+    test_path = path_from_config(config, "test_data")
+    require_inputs(train_path, test_path, hint="Primero corra la etapa prepare.")
     settings = config["validation"]
 
-    with raw_path.open(newline="", encoding="utf-8") as fh:
-        reader = csv.DictReader(fh)
-        header = list(reader.fieldnames or [])
-        result = validate_dataset(header, reader, contract, settings)
+    # 1. El contrato trae ejemplos válidos e inválidos: el validador debe aceptar
+    #    los primeros y rechazar los segundos justo por el motivo que dice el ejemplo.
+    LOGGER.info("Contrato %s v%s: %d columnas, %d reglas entre medidas",
+                contract["contract_name"], contract["version"], len(contract["fields"]) + 1,
+                len(contract["rules"]))
+    examples = verify_contract_examples(contract)
+    for ex in examples:
+        detail = "se acepta" if ex["expected"] == "valid" else "se rechaza por " + ", ".join(ex["detail"]["detectados"])
+        (LOGGER.info if ex["status"] == "PASS" else LOGGER.error)(
+            "  [%s] ejemplo %s: %s", ex["status"], ex["id"], detail)
+    examples_ok = all(ex["status"] == "PASS" for ex in examples)
 
-    valid_rows = result.pop("_valid_rows")
-    rejected_rows = result.pop("_rejected_rows")
-    target = contract["training_data"]["target"]["name"]
-    columns = [f["name"] for f in contract["fields"]] + [target]
-    valid_path = path_from_config(config, "validated_data")
-    quarantine_path = path_from_config(config, "quarantine_data")
-    _write_csv(valid_path, valid_rows, columns)
-    _write_csv(quarantine_path, rejected_rows, header + ["linea_origen", "motivos_rechazo"])
+    # 2. Cada archivo, flor por flor.
+    train_res, train_ids = _validate_file("train.csv", train_path, contract, settings, settings["min_rows_train"])
+    test_res, test_ids = _validate_file("test.csv", test_path, contract, settings, settings["min_rows_test"])
 
-    # ---- Log: qué validaciones pasaron y cuáles fallaron --------------------
-    LOGGER.info("Controles por campo (contrato %s v%s):", contract["contract_name"], contract["version"])
-    for fc in result["field_checks"]:
-        log = LOGGER.info if fc["status"] == "PASS" else LOGGER.warning
-        log("  [%s] %-24s %-36s fallas=%d", fc["status"], fc["field"], fc["check"], fc["failures"])
-    if result["sample_issues"]:
-        LOGGER.warning("Validación fallida: registros que NO cumplen el contrato (línea del CSV, columna, regla):")
-        for issue in result["sample_issues"][:20]:
-            LOGGER.warning("  línea %d | columna %-14s | %-26s | %s", issue["linea"], issue["field"],
-                           issue["check"], issue["message"])
-    LOGGER.info("Puertas de calidad del conjunto:")
-    for c in result["dataset_checks"]:
-        log = LOGGER.info if c["status"] == "PASS" else LOGGER.error
-        log("  [%s] %-30s %s", c["status"], c["check"], c["detail"])
-    s = result["summary"]
-    LOGGER.info("Registros: %d totales | %d válidos -> %s | %d en cuarentena -> %s",
-                s["total_rows"], s["valid_rows"], rel(valid_path), s["invalid_rows"], rel(quarantine_path))
+    # 3. Fuga de datos: ninguna flor de prueba puede estar también en entrenamiento.
+    shared = sorted(train_ids & test_ids)
+    leak = _gate("sin_fuga_train_test", not shared,
+                 "ninguna flor está en los dos archivos" if not shared
+                 else f"{len(shared)} flores de test también están en train (p. ej. {shared[:5]})")
+    (LOGGER.info if not shared else LOGGER.error)("  [%s] %s: %s", leak["status"], leak["check"], leak["detail"])
 
-    report = {
+    passed = examples_ok and train_res["gate_passed"] and test_res["gate_passed"] and not shared
+    write_json(path_from_config(config, "validation_report"), {
         "generated_at": utc_now(),
-        "input": {"path": rel(raw_path), "sha256": sha256_file(raw_path)},
-        "contract": {"name": contract["contract_name"], "version": contract["version"]},
-        "thresholds": settings,
-        **result,
-        "outputs": {"validated": rel(valid_path), "quarantine": rel(quarantine_path)},
-    }
-    report_path = write_json(path_from_config(config, "validation_report"), report)
-    LOGGER.info("Reporte de validación: %s", rel(report_path))
-
-    if not result["gate_passed"]:
-        failed = [c["check"] for c in result["dataset_checks"] if c["status"] == "FAIL"]
-        raise QualityGateError(f"Puerta de calidad de datos NO superada: {failed}. "
-                               "El pipeline se detiene para no entrenar con datos defectuosos.")
-    return {"validos": s["valid_rows"], "cuarentena": s["invalid_rows"],
-            "proporcion_invalidos": f"{s['invalid_ratio']:.2%}"}
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--config", default=None, help="ruta de pipeline_config.json")
-    parser.add_argument("--contract", action="store_true",
-                        help="solo verificar los ejemplos válidos/inválidos del contrato")
-    args = parser.parse_args(argv)
-    config = load_config(args.config)
-    setup_logging(path_from_config(config, "log_file"))
-    try:
-        (run_contract_check if args.contract else run)(config)
-    except QualityGateError as exc:
-        LOGGER.error(str(exc))
-        return 1
-    except PipelineError as exc:
-        LOGGER.error(str(exc))
-        return 2
-    return 0
+        "contract": {"name": contract["contract_name"], "version": contract["version"],
+                     "sha256": sha256_file(contract_path)},
+        "contract_examples": examples,
+        "train": train_res,
+        "test": test_res,
+        "leakage": leak,
+        "passed": passed,
+    })
+    if not passed:
+        raise QualityGateError("Los datos NO cumplen el contrato; el modelo no se entrena con datos "
+                               "defectuosos (ver el detalle arriba y reports/validation_report.json).")
+    return {"train": train_res["summary"]["valid_rows"], "test": test_res["summary"]["valid_rows"]}
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    cfg = load_config()
+    setup_logging(path_from_config(cfg, "log_file"))
+    run(cfg)

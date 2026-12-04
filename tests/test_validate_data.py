@@ -1,4 +1,5 @@
-"""Pruebas unitarias del validador (sin dependencias externas en el código bajo prueba)."""
+"""Pruebas del validador y del contrato. Prueban que cada regla atrape lo que debe
+(y que no rechace flores que están bien)."""
 from __future__ import annotations
 
 import ast
@@ -9,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from src.validate_data import (check_contract_structure, is_null, load_contract, parse_text,
-                                 validate_dataset, validate_payload, validate_record)
+                               validate_dataset, validate_record, verify_contract_examples)
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT = load_contract(ROOT / "data_contract.json")
@@ -157,25 +158,6 @@ def test_identifier_is_optional_at_inference_but_checked_when_present():
     assert validate_record(VALID, CONTRACT)[1] == []
 
 
-# ---------------------------------------------------------------- inferencia por lotes
-def test_payload_accepts_single_list_and_records():
-    for payload in (VALID, [VALID], {"records": [VALID, VALID]}):
-        valid, errors = validate_payload(payload, CONTRACT)
-        assert errors == [] and len(valid) >= 1
-
-
-def test_payload_is_atomic_when_one_record_fails():
-    bad = with_changes(sepal_width=-5.0)
-    valid, errors = validate_payload({"records": [VALID, bad]}, CONTRACT)
-    assert valid == [] and {e["index"] for e in errors} == {1}
-
-
-@pytest.mark.parametrize("payload", ["texto", [1, 2], [], {"records": []}])
-def test_payload_structure_errors(payload):
-    valid, errors = validate_payload(payload, CONTRACT)
-    assert valid == [] and errors
-
-
 # ---------------------------------------------------------------- conjunto de datos
 def _csv_row(**changes):
     row = {"id_muestra": "IRIS-010", **{k: str(v) for k, v in VALID.items()}, "species": "1"}
@@ -214,3 +196,27 @@ def test_contract_structure_detects_inconsistencies():
     errors = check_contract_structure(broken)
     assert any("tipo no soportado" in e for e in errors)
     assert any("campo desconocido" in e for e in errors)
+
+
+# ---------------------------------------------------------------- contrato completo
+@pytest.mark.parametrize("result", verify_contract_examples(CONTRACT), ids=lambda r: r["id"])
+def test_each_contract_example_behaves_as_declared(result):
+    assert result["status"] == "PASS", result["detail"]
+
+
+def test_every_numeric_field_has_a_logical_range():
+    for spec in CONTRACT["fields"]:
+        if spec["type"] == "number":
+            assert "min" in spec and "max" in spec, spec["name"]
+
+
+def test_all_150_real_iris_flowers_satisfy_the_contract():
+    """El contrato no debe rechazar ninguna flor real de Iris."""
+    from src.prepare import cargar_iris
+
+    df = cargar_iris()
+    rows = [{k: str(v) for k, v in r.items()} for r in df.to_dict("records")]
+    settings = {"min_rows": 150, "max_invalid_ratio": 0.0, "max_duplicate_ratio": 0.0,
+                "min_class_ratio": 0.2, "max_issues_in_report": 10}
+    result = validate_dataset(list(df.columns), rows, CONTRACT, settings)
+    assert result["summary"]["invalid_rows"] == 0 and result["gate_passed"] is True

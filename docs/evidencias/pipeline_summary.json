@@ -1,40 +1,20 @@
 {
-  "finished_at": "2026-12-04T03:18:18+00:00",
+  "finished_at": "2026-12-04T03:30:11+00:00",
   "success": true,
-  "total_seconds": 16.93,
   "stages": [
     {
-      "stage": "data",
+      "stage": "prepare",
       "status": "OK",
-      "seconds": 2.59,
+      "seconds": 3.05,
       "detail": {
-        "filas": 150,
-        "fuente": "sklearn.datasets.load_iris"
-      }
-    },
-    {
-      "stage": "contract",
-      "status": "OK",
-      "seconds": 0.0,
-      "detail": {
-        "ejemplos_verificados": 9,
-        "version_contrato": "1.0.0"
+        "train": 120,
+        "test": 30
       }
     },
     {
       "stage": "validate",
       "status": "OK",
-      "seconds": 0.01,
-      "detail": {
-        "validos": 150,
-        "cuarentena": 0,
-        "proporcion_invalidos": "0.00%"
-      }
-    },
-    {
-      "stage": "prepare",
-      "status": "OK",
-      "seconds": 0.08,
+      "seconds": 0.04,
       "detail": {
         "train": 120,
         "test": 30
@@ -43,39 +23,19 @@
     {
       "stage": "train",
       "status": "OK",
-      "seconds": 9.77,
+      "seconds": 10.14,
       "detail": {
-        "cv_accuracy": 0.95,
-        "cv_f1_macro": 0.9494,
-        "mlflow_run_id": "35cbc0c1882542e9bea9a576d85bf114"
-      }
-    },
-    {
-      "stage": "evaluate",
-      "status": "OK",
-      "seconds": 0.15,
-      "detail": {
-        "accuracy": 0.9,
-        "f1_macro": 0.8997
-      }
-    },
-    {
-      "stage": "predict",
-      "status": "OK",
-      "seconds": 0.05,
-      "detail": {
-        "casos": 9,
-        "aceptados": 3
+        "test_accuracy": 0.9,
+        "mlflow_run_id": "836849118afe446d84ed914d5009acbf"
       }
     },
     {
       "stage": "test",
       "status": "OK",
-      "seconds": 4.26,
+      "seconds": 4.34,
       "detail": {
-        "pytest": "94 passed in 3.20s"
+        "pytest": "78 passed in 3.20s"
       }
     }
-  ],
-  "skipped": []
+  ]
 }

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "status": "active",
   "effective_date": "2026-12-03",
-  "description": "Contrato de Datos oficial del clasificador de especies de Iris. Define qué datos acepta el modelo en el entrenamiento y en la inferencia futura (API de la Semana 3) y qué pasa cuando no se cumple.",
+  "description": "Contrato de Datos del clasificador de flores Iris: dice cómo deben llegar los datos de cada flor para entrenar el modelo y para usarlo más adelante en la API (Semana 3), y qué pasa si no llegan así.",
   "owner": {
     "author": "Anderson Germán Roa Cabiativa",
     "program": "Especialización en Ciencia de Datos, Universidad Santo Tomás",
@@ -16,7 +16,7 @@
     "classes": 3,
     "unit": "centímetros"
   },
-  "versioning_policy": "SemVer. MAJOR: se elimina o renombra un campo, o se restringe un rango o dominio. MINOR: se agrega un campo opcional o se amplía un rango. PATCH: cambios en descripciones o ejemplos. Todo cambio debe volver a ejecutar `make all`.",
+  "versioning_policy": "Versión X.Y.Z. Sube X si se quita o renombra un campo o se cierra un rango; sube Y si se agrega un campo opcional o se amplía un rango; sube Z si solo cambian descripciones o ejemplos. Después de cualquier cambio hay que volver a correr python run_pipeline.py.",
   "model": {
     "name": "iris_species_classifier",
     "task": "multiclass_classification",
@@ -33,7 +33,7 @@
     "strict_types": true,
     "type_coercion": "Ninguna. Las medidas deben llegar como números JSON: \"5.1\" (texto), \"cinco\" o true se rechazan.",
     "unknown_fields_policy": "reject",
-    "on_validation_error": "Se rechaza la solicitud completa (atómica) y se devuelve la lista de errores {indice, campo, regla, mensaje}. Equivalente HTTP: 422 Unprocessable Entity.",
+    "on_validation_error": "Si un solo dato no cumple, se rechaza toda la solicitud y se devuelve la lista de errores (campo, regla y mensaje). En la API será un error HTTP 422.",
     "max_batch_size": 1000,
     "output": {
       "id_muestra": "se devuelve si llegó en la solicitud",

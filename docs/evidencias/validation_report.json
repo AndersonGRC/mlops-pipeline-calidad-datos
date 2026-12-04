@@ -1,254 +1,590 @@
 {
-  "generated_at": "2026-12-04T03:18:03+00:00",
-  "input": {
-    "path": "data/raw/iris.csv",
-    "sha256": "9bc1d872763b1424a07ee2aab7ac87dd55945d1e999f659b3699db07c0824fdb"
-  },
+  "generated_at": "2026-12-04T03:29:56+00:00",
   "contract": {
     "name": "iris_species_classifier_input",
-    "version": "1.0.0"
+    "version": "1.0.0",
+    "sha256": "f6aa6ae7a7f94831f087dad37e4d893e79a9857f62fa607fb8f2883efca22e27"
   },
-  "thresholds": {
-    "min_rows": 120,
-    "max_invalid_ratio": 0.0,
-    "max_duplicate_ratio": 0.0,
-    "min_class_ratio": 0.2,
-    "max_issues_in_report": 50
-  },
-  "summary": {
-    "total_rows": 150,
-    "valid_rows": 150,
-    "invalid_rows": 0,
-    "invalid_ratio": 0.0,
-    "duplicate_keys": 0,
-    "class_distribution": {
-      "0": 50,
-      "1": 50,
-      "2": 50
-    }
-  },
-  "dataset_checks": [
+  "contract_examples": [
     {
-      "check": "esquema_columnas",
+      "id": "VAL-01",
+      "expected": "valid",
       "status": "PASS",
-      "detail": "faltantes=ninguna; inesperadas=ninguna"
+      "detail": "sin errores"
     },
     {
-      "check": "volumen_minimo",
+      "id": "VAL-02",
+      "expected": "valid",
       "status": "PASS",
-      "detail": "150 registros válidos (mínimo 120)"
+      "detail": "sin errores"
     },
     {
-      "check": "proporcion_invalidos",
+      "id": "VAL-03",
+      "expected": "valid",
       "status": "PASS",
-      "detail": "0.00% inválidos (máximo 0%)"
+      "detail": "sin errores"
     },
     {
-      "check": "claves_duplicadas",
+      "id": "INV-01",
+      "expected": "invalid",
       "status": "PASS",
-      "detail": "0 duplicados = 0.00% (máximo 0%)"
+      "detail": {
+        "detectados": [
+          "petal_width:not_null"
+        ],
+        "esperados": [
+          "petal_width:not_null"
+        ]
+      }
     },
     {
-      "check": "balance_clases",
+      "id": "INV-02",
+      "expected": "invalid",
       "status": "PASS",
-      "detail": "proporciones 0=33.3%, 1=33.3%, 2=33.3% (mínimo por clase 20%)"
-    }
-  ],
-  "field_checks": [
-    {
-      "field": "id_muestra",
-      "check": "required",
-      "failures": 0,
-      "status": "PASS"
+      "detail": {
+        "detectados": [
+          "petal_length:type",
+          "sepal_length:type",
+          "sepal_width:type"
+        ],
+        "esperados": [
+          "petal_length:type",
+          "sepal_length:type",
+          "sepal_width:type"
+        ]
+      }
     },
     {
-      "field": "id_muestra",
-      "check": "not_null",
-      "failures": 0,
-      "status": "PASS"
+      "id": "INV-03",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "petal_length:max",
+          "sepal_width:min"
+        ],
+        "esperados": [
+          "petal_length:max",
+          "sepal_width:min"
+        ]
+      }
     },
     {
-      "field": "id_muestra",
-      "check": "type",
-      "failures": 0,
-      "status": "PASS"
+      "id": "INV-04",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "color:unexpected_field",
+          "petal_length:required"
+        ],
+        "esperados": [
+          "color:unexpected_field",
+          "petal_length:required"
+        ]
+      }
     },
     {
-      "field": "id_muestra",
-      "check": "pattern",
-      "failures": 0,
-      "status": "PASS"
+      "id": "INV-05",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "petal_width:R01_ancho_petalo_vs_largo"
+        ],
+        "esperados": [
+          "petal_width:R01_ancho_petalo_vs_largo"
+        ]
+      }
     },
     {
-      "field": "id_muestra",
-      "check": "duplicate_key",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_length",
-      "check": "required",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_length",
-      "check": "not_null",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_length",
-      "check": "type",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_length",
-      "check": "min",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_length",
-      "check": "max",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_width",
-      "check": "required",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_width",
-      "check": "not_null",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_width",
-      "check": "type",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_width",
-      "check": "min",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "sepal_width",
-      "check": "max",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_length",
-      "check": "required",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_length",
-      "check": "not_null",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_length",
-      "check": "type",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_length",
-      "check": "min",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_length",
-      "check": "max",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_width",
-      "check": "required",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_width",
-      "check": "not_null",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_width",
-      "check": "type",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_width",
-      "check": "min",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "petal_width",
-      "check": "max",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "species",
-      "check": "required",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "species",
-      "check": "not_null",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "species",
-      "check": "type",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "species",
-      "check": "allowed_values",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "*",
-      "check": "R01_ancho_petalo_vs_largo",
-      "failures": 0,
-      "status": "PASS"
-    },
-    {
-      "field": "*",
-      "check": "R02_petalo_vs_sepalo",
-      "failures": 0,
-      "status": "PASS"
+      "id": "INV-06",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "id_muestra:pattern",
+          "species:unexpected_field"
+        ],
+        "esperados": [
+          "id_muestra:pattern",
+          "species:unexpected_field"
+        ]
+      }
     }
   ],
-  "nulls_by_field": {},
-  "issues_by_check": {},
-  "issues_by_field": {},
-  "sample_issues": [],
-  "gate_passed": true,
-  "outputs": {
-    "validated": "data/interim/iris_validado.csv",
-    "quarantine": "data/quarantine/iris_rechazados.csv"
-  }
+  "train": {
+    "summary": {
+      "total_rows": 120,
+      "valid_rows": 120,
+      "invalid_rows": 0,
+      "invalid_ratio": 0.0,
+      "duplicate_keys": 0,
+      "class_distribution": {
+        "0": 40,
+        "1": 40,
+        "2": 40
+      }
+    },
+    "dataset_checks": [
+      {
+        "check": "esquema_columnas",
+        "status": "PASS",
+        "detail": "faltantes=ninguna; inesperadas=ninguna"
+      },
+      {
+        "check": "volumen_minimo",
+        "status": "PASS",
+        "detail": "120 registros válidos (mínimo 100)"
+      },
+      {
+        "check": "proporcion_invalidos",
+        "status": "PASS",
+        "detail": "0.00% inválidos (máximo 0%)"
+      },
+      {
+        "check": "claves_duplicadas",
+        "status": "PASS",
+        "detail": "0 duplicados = 0.00% (máximo 0%)"
+      },
+      {
+        "check": "balance_clases",
+        "status": "PASS",
+        "detail": "proporciones 0=33.3%, 1=33.3%, 2=33.3% (mínimo por clase 20%)"
+      }
+    ],
+    "field_checks": [
+      {
+        "field": "id_muestra",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "id_muestra",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "id_muestra",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "id_muestra",
+        "check": "pattern",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "id_muestra",
+        "check": "duplicate_key",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "min",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "max",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "min",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "max",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "min",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "max",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "min",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "max",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "species",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "species",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "species",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "species",
+        "check": "allowed_values",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "*",
+        "check": "R01_ancho_petalo_vs_largo",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "*",
+        "check": "R02_petalo_vs_sepalo",
+        "failures": 0,
+        "status": "PASS"
+      }
+    ],
+    "nulls_by_field": {},
+    "issues_by_check": {},
+    "issues_by_field": {},
+    "sample_issues": [],
+    "gate_passed": true
+  },
+  "test": {
+    "summary": {
+      "total_rows": 30,
+      "valid_rows": 30,
+      "invalid_rows": 0,
+      "invalid_ratio": 0.0,
+      "duplicate_keys": 0,
+      "class_distribution": {
+        "0": 10,
+        "1": 10,
+        "2": 10
+      }
+    },
+    "dataset_checks": [
+      {
+        "check": "esquema_columnas",
+        "status": "PASS",
+        "detail": "faltantes=ninguna; inesperadas=ninguna"
+      },
+      {
+        "check": "volumen_minimo",
+        "status": "PASS",
+        "detail": "30 registros válidos (mínimo 20)"
+      },
+      {
+        "check": "proporcion_invalidos",
+        "status": "PASS",
+        "detail": "0.00% inválidos (máximo 0%)"
+      },
+      {
+        "check": "claves_duplicadas",
+        "status": "PASS",
+        "detail": "0 duplicados = 0.00% (máximo 0%)"
+      },
+      {
+        "check": "balance_clases",
+        "status": "PASS",
+        "detail": "proporciones 0=33.3%, 1=33.3%, 2=33.3% (mínimo por clase 20%)"
+      }
+    ],
+    "field_checks": [
+      {
+        "field": "id_muestra",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "id_muestra",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "id_muestra",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "id_muestra",
+        "check": "pattern",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "id_muestra",
+        "check": "duplicate_key",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "min",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_length",
+        "check": "max",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "min",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "sepal_width",
+        "check": "max",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "min",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_length",
+        "check": "max",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "min",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "petal_width",
+        "check": "max",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "species",
+        "check": "required",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "species",
+        "check": "not_null",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "species",
+        "check": "type",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "species",
+        "check": "allowed_values",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "*",
+        "check": "R01_ancho_petalo_vs_largo",
+        "failures": 0,
+        "status": "PASS"
+      },
+      {
+        "field": "*",
+        "check": "R02_petalo_vs_sepalo",
+        "failures": 0,
+        "status": "PASS"
+      }
+    ],
+    "nulls_by_field": {},
+    "issues_by_check": {},
+    "issues_by_field": {},
+    "sample_issues": [],
+    "gate_passed": true
+  },
+  "leakage": {
+    "check": "sin_fuga_train_test",
+    "status": "PASS",
+    "detail": "ninguna flor está en los dos archivos"
+  },
+  "passed": true
 }

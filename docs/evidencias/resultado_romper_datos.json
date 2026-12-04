@@ -1,0 +1,66 @@
+[
+  {
+    "caso": 0,
+    "descripcion": "Datos originales, sin daño",
+    "se_esperaba": "ninguna",
+    "se_detuvo_en": "ninguna",
+    "codigo_salida": 0,
+    "coincide": true
+  },
+  {
+    "caso": 1,
+    "descripcion": "Alguien escribió la palabra 'cinco' en lugar de un número",
+    "se_esperaba": "validate",
+    "se_detuvo_en": "validate",
+    "codigo_salida": 1,
+    "coincide": true
+  },
+  {
+    "caso": 2,
+    "descripcion": "Un sensor falló y dejó una celda vacía en petal_width",
+    "se_esperaba": "validate",
+    "se_detuvo_en": "validate",
+    "codigo_salida": 1,
+    "coincide": true
+  },
+  {
+    "caso": 3,
+    "descripcion": "Un registro se digitó en milímetros y no en centímetros",
+    "se_esperaba": "validate",
+    "se_detuvo_en": "validate",
+    "codigo_salida": 1,
+    "coincide": true
+  },
+  {
+    "caso": 4,
+    "descripcion": "Aparece una especie con código 3, que no existe",
+    "se_esperaba": "validate",
+    "se_detuvo_en": "validate",
+    "codigo_salida": 1,
+    "coincide": true
+  },
+  {
+    "caso": 5,
+    "descripcion": "La extracción olvidó traer todas las flores virginica",
+    "se_esperaba": "validate",
+    "se_detuvo_en": "validate",
+    "codigo_salida": 1,
+    "coincide": true
+  },
+  {
+    "caso": 6,
+    "descripcion": "El 40 % de las etiquetas quedó mal asignado",
+    "se_esperaba": "test",
+    "se_detuvo_en": "test",
+    "codigo_salida": 1,
+    "coincide": true
+  },
+  {
+    "caso": 7,
+    "descripcion": "Las 30 flores de prueba también se copiaron en entrenamiento",
+    "se_esperaba": "validate",
+    "se_detuvo_en": "validate",
+    "codigo_salida": 1,
+    "coincide": true
+  }
+]

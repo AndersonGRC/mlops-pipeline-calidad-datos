@@ -1,125 +1,70 @@
-2026-12-03 22:18:01 | INFO    | pipeline.orchestrator  | ==============================================================================
-2026-12-03 22:18:01 | INFO    | pipeline.orchestrator  | PIPELINE mlops-pipeline-calidad-datos | 2026-12-04T03:18:01+00:00
-2026-12-03 22:18:01 | INFO    | pipeline.orchestrator  | Python 3.12.14 | Windows | semilla=42 | config=config/pipeline_config.json
-2026-12-03 22:18:01 | INFO    | pipeline.orchestrator  | Etapas: data -> contract -> validate -> prepare -> train -> evaluate -> predict -> test
-2026-12-03 22:18:01 | INFO    | pipeline.orchestrator  | ==============================================================================
-2026-12-03 22:18:01 | INFO    | pipeline.orchestrator  | ==> [1/8] DATA: Carga Iris con sklearn.load_iris() (src/prepare.py) -> data/raw/iris.csv
-2026-12-03 22:18:03 | INFO    | pipeline.ingest        | Fuente: sklearn.datasets.load_iris() (Iris de Fisher, UCI) | scikit-learn 1.9.1
-2026-12-03 22:18:03 | INFO    | pipeline.ingest        |   150 filas x 6 columnas -> data/raw/iris.csv
-2026-12-03 22:18:03 | INFO    | pipeline.ingest        |   Clases: 0=setosa:50, 1=versicolor:50, 2=virginica:50
-2026-12-03 22:18:03 | INFO    | pipeline.ingest        |   SHA-256 del CSV crudo: 9bc1d872763b1424a07ee2aab7ac87dd55945d1e999f659b3699db07c0824fdb
-2026-12-03 22:18:03 | INFO    | pipeline.orchestrator  | <== data OK (2.59 s) {'filas': 150, 'fuente': 'sklearn.datasets.load_iris'}
-2026-12-03 22:18:03 | INFO    | pipeline.orchestrator  | ==> [2/8] CONTRACT: Verificación del Contrato de Datos con sus ejemplos válidos e inválidos
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | Contrato iris_species_classifier_input v1.0.0 cargado (5 campos, 2 reglas)
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo VAL-01 (se espera valid  ) -> sin errores
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo VAL-02 (se espera valid  ) -> sin errores
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo VAL-03 (se espera valid  ) -> sin errores
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo INV-01 (se espera invalid) -> {'detectados': ['petal_width:not_null'], 'esperados': ['petal_width:not_null']}
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo INV-02 (se espera invalid) -> {'detectados': ['petal_length:type', 'sepal_length:type', 'sepal_width:type'], 'esperados': ['petal_length:type', 'sepal_length:type', 'sepal_width:type']}
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo INV-03 (se espera invalid) -> {'detectados': ['petal_length:max', 'sepal_width:min'], 'esperados': ['petal_length:max', 'sepal_width:min']}
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo INV-04 (se espera invalid) -> {'detectados': ['color:unexpected_field', 'petal_length:required'], 'esperados': ['color:unexpected_field', 'petal_length:required']}
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo INV-05 (se espera invalid) -> {'detectados': ['petal_width:R01_ancho_petalo_vs_largo'], 'esperados': ['petal_width:R01_ancho_petalo_vs_largo']}
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | [PASS] ejemplo INV-06 (se espera invalid) -> {'detectados': ['id_muestra:pattern', 'species:unexpected_field'], 'esperados': ['id_muestra:pattern', 'species:unexpected_field']}
-2026-12-03 22:18:03 | INFO    | pipeline.orchestrator  | <== contract OK (0.00 s) {'ejemplos_verificados': 9, 'version_contrato': '1.0.0'}
-2026-12-03 22:18:03 | INFO    | pipeline.orchestrator  | ==> [3/8] VALIDATE: Validación de tipos, nulos, rangos, dominios y reglas + cuarentena + puerta de calidad
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | Controles por campo (contrato iris_species_classifier_input v1.0.0):
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] id_muestra               required                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] id_muestra               not_null                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] id_muestra               type                                 fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] id_muestra               pattern                              fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] id_muestra               duplicate_key                        fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_length             required                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_length             not_null                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_length             type                                 fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_length             min                                  fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_length             max                                  fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_width              required                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_width              not_null                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_width              type                                 fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_width              min                                  fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] sepal_width              max                                  fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_length             required                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_length             not_null                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_length             type                                 fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_length             min                                  fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_length             max                                  fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_width              required                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_width              not_null                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_width              type                                 fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_width              min                                  fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] petal_width              max                                  fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] species                  required                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] species                  not_null                             fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] species                  type                                 fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] species                  allowed_values                       fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] *                        R01_ancho_petalo_vs_largo            fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] *                        R02_petalo_vs_sepalo                 fallas=0
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | Puertas de calidad del conjunto:
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] esquema_columnas               faltantes=ninguna; inesperadas=ninguna
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] volumen_minimo                 150 registros válidos (mínimo 120)
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] proporcion_invalidos           0.00% inválidos (máximo 0%)
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] claves_duplicadas              0 duplicados = 0.00% (máximo 0%)
-2026-12-03 22:18:03 | INFO    | pipeline.validation    |   [PASS] balance_clases                 proporciones 0=33.3%, 1=33.3%, 2=33.3% (mínimo por clase 20%)
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | Registros: 150 totales | 150 válidos -> data/interim/iris_validado.csv | 0 en cuarentena -> data/quarantine/iris_rechazados.csv
-2026-12-03 22:18:03 | INFO    | pipeline.validation    | Reporte de validación: reports/validation_report.json
-2026-12-03 22:18:03 | INFO    | pipeline.orchestrator  | <== validate OK (0.01 s) {'validos': 150, 'cuarentena': 0, 'proporcion_invalidos': '0.00%'}
-2026-12-03 22:18:03 | INFO    | pipeline.orchestrator  | ==> [4/8] PREPARE: Partición 80/20 estratificada -> train.csv y test.csv
-2026-12-03 22:18:03 | INFO    | pipeline.prepare       | Partición estratificada 80/20 (semilla 42)
-2026-12-03 22:18:03 | INFO    | pipeline.prepare       |   train: 120 filas, flores por especie {0:40, 1:40, 2:40} -> data/processed/train.csv
-2026-12-03 22:18:03 | INFO    | pipeline.prepare       |   test : 30 filas, flores por especie {0:10, 1:10, 2:10} -> data/processed/test.csv
-2026-12-03 22:18:03 | INFO    | pipeline.prepare       |   [PASS] sin fuga de datos: ningún id_muestra está en train y test a la vez
-2026-12-03 22:18:03 | INFO    | pipeline.orchestrator  | <== prepare OK (0.08 s) {'train': 120, 'test': 30}
-2026-12-03 22:18:03 | INFO    | pipeline.orchestrator  | ==> [5/8] TRAIN: Entrenamiento + validación cruzada + registro en MLflow
-2026-12-03 22:18:04 | INFO    | pipeline.train         | Validación cruzada estratificada de 5 pliegues sobre 120 registros...
-2026-12-03 22:18:04 | INFO    | pipeline.train         |   CV accuracy  = 0.9500 ± 0.0349
-2026-12-03 22:18:04 | INFO    | pipeline.train         |   CV f1_macro  = 0.9494 ± 0.0355
-2026-12-03 22:18:04 | INFO    | pipeline.train         |   CV precision_macro = 0.9585 ± 0.0275
-2026-12-03 22:18:04 | INFO    | pipeline.train         |   CV recall_macro = 0.9500 ± 0.0349
-2026-12-03 22:18:04 | INFO    | pipeline.train         |   accuracy en train = 1.0000 (se compara con test en la etapa evaluate)
-2026-12-03 22:18:04 | INFO    | pipeline.train         | Modelo entrenado y serializado -> models/model.pkl
-2026-12-03 22:18:13 | INFO    | pipeline.train         | Run de MLflow registrado: experimento 'Proyecto_Final_Grado', run_id=35cbc0c1882542e9bea9a576d85bf114
-2026-12-03 22:18:13 | INFO    | pipeline.orchestrator  | <== train OK (9.77 s) {'cv_accuracy': 0.95, 'cv_f1_macro': 0.9494, 'mlflow_run_id': '35cbc0c1882542e9bea9a576d85bf114'}
-2026-12-03 22:18:13 | INFO    | pipeline.orchestrator  | ==> [6/8] EVALUATE: Métricas en test + puertas de calidad del modelo
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      | Métricas en test (n=30 flores nunca vistas en el entrenamiento):
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   accuracy         = 0.9000
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   f1_macro         = 0.8997
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   precision_macro  = 0.9024
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   recall_macro     = 0.9000
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   matriz de confusión (filas=real, columnas=predicho, orden [0, 1, 2]) = [[10, 0, 0], [0, 9, 1], [0, 2, 8]]
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   accuracy train=1.0000 vs test=0.9000 (diferencia 0.1000; una diferencia grande sugiere sobreajuste)
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      | Puertas de calidad del modelo:
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   [PASS] accuracy                 0.9000 >= 0.8000
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   [PASS] f1_macro                 0.8997 >= 0.8000
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      |   [PASS] accuracy_vs_linea_base   0.9000 >= 0.5333
-2026-12-03 22:18:13 | INFO    | pipeline.evaluate      | Reporte de métricas: reports/metrics.json
-2026-12-03 22:18:13 | INFO    | pipeline.orchestrator  | <== evaluate OK (0.15 s) {'accuracy': 0.9, 'f1_macro': 0.8997}
-2026-12-03 22:18:13 | INFO    | pipeline.orchestrator  | ==> [7/8] PREDICT: Inferencia de prueba protegida por el contrato
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] VAL-01 esperado=accepted obtenido=accepted especie=versicolor (probabilidad 0.98)
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] VAL-02 esperado=accepted obtenido=accepted especie=setosa (probabilidad 0.99)
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] VAL-03 esperado=accepted obtenido=accepted especie=virginica (probabilidad 1.00)
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] INV-01 esperado=rejected obtenido=rejected 1 errores -> HTTP 422
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] INV-02 esperado=rejected obtenido=rejected 3 errores -> HTTP 422
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] INV-03 esperado=rejected obtenido=rejected 2 errores -> HTTP 422
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] INV-04 esperado=rejected obtenido=rejected 2 errores -> HTTP 422
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] INV-05 esperado=rejected obtenido=rejected 1 errores -> HTTP 422
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   [PASS] INV-06 esperado=rejected obtenido=rejected 2 errores -> HTTP 422
-2026-12-03 22:18:13 | INFO    | pipeline.predict       |   Lote de 3 registros válidos -> accepted
-2026-12-03 22:18:13 | INFO    | pipeline.predict       | Reporte de inferencia: reports/prediction_example.json
-2026-12-03 22:18:13 | INFO    | pipeline.orchestrator  | <== predict OK (0.05 s) {'casos': 9, 'aceptados': 3}
-2026-12-03 22:18:13 | INFO    | pipeline.orchestrator  | ==> [8/8] TEST: Pruebas automatizadas (pytest)
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |   pytest | ........................................................................ [ 76%]
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |   pytest | ......................                                                   [100%]
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |   pytest | 94 passed in 3.20s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  | <== test OK (4.26 s) {'pytest': '94 passed in 3.20s'}
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  | ------------------------------------------------------------------------------
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  | RESUMEN etapa      estado   tiempo
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |         data       OK        2.59s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |         contract   OK        0.00s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |         validate   OK        0.01s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |         prepare    OK        0.08s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |         train      OK        9.77s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |         evaluate   OK        0.15s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |         predict    OK        0.05s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  |         test       OK        4.26s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  | RESULTADO: EXITOSO en 16.93 s
-2026-12-03 22:18:18 | INFO    | pipeline.orchestrator  | ------------------------------------------------------------------------------
+2026-12-03 22:29:53 | INFO    | pipeline               | ======================================================================
+2026-12-03 22:29:53 | INFO    | pipeline               | PIPELINE IRIS | etapas: prepare -> validate -> train -> test
+2026-12-03 22:29:53 | INFO    | pipeline               | ======================================================================
+2026-12-03 22:29:53 | INFO    | pipeline               | ETAPA 1/4 - PREPARE: Carga Iris y genera train.csv y test.csv (80/20 estratificado)
+2026-12-03 22:29:56 | INFO    | pipeline.prepare       | Iris cargado con sklearn.datasets.load_iris(): 150 flores, 50 por especie -> data/raw/iris.csv
+2026-12-03 22:29:56 | INFO    | pipeline.prepare       |   huella SHA-256 del CSV: 9bc1d872763b1424a07ee2aab7ac87dd55945d1e999f659b3699db07c0824fdb
+2026-12-03 22:29:56 | INFO    | pipeline.prepare       | Partición 80/20 estratificada (semilla 42):
+2026-12-03 22:29:56 | INFO    | pipeline.prepare       |   train: 120 flores -> data/processed/train.csv
+2026-12-03 22:29:56 | INFO    | pipeline.prepare       |   test : 30 flores -> data/processed/test.csv
+2026-12-03 22:29:56 | INFO    | pipeline               |   -> prepare OK (3.05 s)
+2026-12-03 22:29:56 | INFO    | pipeline               | ETAPA 2/4 - VALIDATE: Revisa los datos contra el contrato
+2026-12-03 22:29:56 | INFO    | pipeline.validation    | Contrato iris_species_classifier_input v1.0.0: 6 columnas, 2 reglas entre medidas
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo VAL-01: se acepta
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo VAL-02: se acepta
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo VAL-03: se acepta
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo INV-01: se rechaza por petal_width:not_null
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo INV-02: se rechaza por petal_length:type, sepal_length:type, sepal_width:type
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo INV-03: se rechaza por petal_length:max, sepal_width:min
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo INV-04: se rechaza por color:unexpected_field, petal_length:required
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo INV-05: se rechaza por petal_width:R01_ancho_petalo_vs_largo
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] ejemplo INV-06: se rechaza por id_muestra:pattern, species:unexpected_field
+2026-12-03 22:29:56 | INFO    | pipeline.validation    | Revisando train.csv (120 flores) contra el contrato:
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] columnas completas
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] sin valores nulos
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] tipos de datos correctos
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] formato de id_muestra
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] sin flores repetidas
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] rangos lógicos
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] especie válida (0, 1, 2)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] reglas entre medidas
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] esquema_columnas: faltantes=ninguna; inesperadas=ninguna
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] volumen_minimo: 120 registros válidos (mínimo 100)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] proporcion_invalidos: 0.00% inválidos (máximo 0%)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] claves_duplicadas: 0 duplicados = 0.00% (máximo 0%)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] balance_clases: proporciones 0=33.3%, 1=33.3%, 2=33.3% (mínimo por clase 20%)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    | Revisando test.csv (30 flores) contra el contrato:
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] columnas completas
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] sin valores nulos
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] tipos de datos correctos
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] formato de id_muestra
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] sin flores repetidas
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] rangos lógicos
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] especie válida (0, 1, 2)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] reglas entre medidas
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] esquema_columnas: faltantes=ninguna; inesperadas=ninguna
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] volumen_minimo: 30 registros válidos (mínimo 20)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] proporcion_invalidos: 0.00% inválidos (máximo 0%)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] claves_duplicadas: 0 duplicados = 0.00% (máximo 0%)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] balance_clases: proporciones 0=33.3%, 1=33.3%, 2=33.3% (mínimo por clase 20%)
+2026-12-03 22:29:56 | INFO    | pipeline.validation    |   [PASS] sin_fuga_train_test: ninguna flor está en los dos archivos
+2026-12-03 22:29:56 | INFO    | pipeline               |   -> validate OK (0.04 s)
+2026-12-03 22:29:56 | INFO    | pipeline               | ETAPA 3/4 - TRAIN: Entrena Random Forest y registra el run en MLflow
+2026-12-03 22:29:57 | INFO    | pipeline.train         | Validación cruzada (5 pliegues): accuracy 0.9500 ± 0.0349
+2026-12-03 22:29:57 | INFO    | pipeline.train         | Accuracy en train = 1.0000 | accuracy en test = 0.9000 | F1 macro en test = 0.8997
+2026-12-03 22:29:57 | INFO    | pipeline.train         | Matriz de confusión en test (filas = real, columnas = predicha; setosa, versicolor, virginica): [[10, 0, 0], [0, 9, 1], [0, 2, 8]]
+2026-12-03 22:29:57 | INFO    | pipeline.train         | Modelo guardado en models/model.pkl
+2026-12-03 22:30:06 | INFO    | pipeline.train         | Run registrado en MLflow: experimento 'Proyecto_Final_Grado', run_id=836849118afe446d84ed914d5009acbf
+2026-12-03 22:30:06 | INFO    | pipeline               |   -> train OK (10.14 s)
+2026-12-03 22:30:06 | INFO    | pipeline               | ETAPA 4/4 - TEST: Verifica archivos, modelo y accuracy mínima (pytest)
+2026-12-03 22:30:11 | INFO    | pipeline               |   pytest | ........................................................................ [ 92%]
+2026-12-03 22:30:11 | INFO    | pipeline               |   pytest | ......                                                                   [100%]
+2026-12-03 22:30:11 | INFO    | pipeline               |   pytest | 78 passed in 3.20s
+2026-12-03 22:30:11 | INFO    | pipeline               |   -> test OK (4.34 s)
+2026-12-03 22:30:11 | INFO    | pipeline               | ----------------------------------------------------------------------
+2026-12-03 22:30:11 | INFO    | pipeline               |   prepare   OK       3.05 s
+2026-12-03 22:30:11 | INFO    | pipeline               |   validate  OK       0.04 s
+2026-12-03 22:30:11 | INFO    | pipeline               |   train     OK      10.14 s
+2026-12-03 22:30:11 | INFO    | pipeline               |   test      OK       4.34 s
+2026-12-03 22:30:11 | INFO    | pipeline               | RESULTADO: EXITOSO en 17.56 s
+2026-12-03 22:30:11 | INFO    | pipeline               | ----------------------------------------------------------------------
