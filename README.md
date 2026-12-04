@@ -23,6 +23,8 @@ Antes de entrenar, el pipeline revisa los datos contra un **Contrato de Datos** 
 
 Los datos son el dataset **Iris** (Fisher, 1936), el mismo que trabajamos en clase. No hay datos inventados: se cargan directamente de scikit-learn con `load_iris()`.
 
+📄 **El informe completo** está en [`Informe_Actividad_2_1.pdf`](Informe_Actividad_2_1.pdf) (también en [Word](Informe_Actividad_2_1.docx)). Allí explico con más detalle cada etapa, con figuras y tablas.
+
 ---
 
 ## 2. Estructura del proyecto
@@ -42,6 +44,11 @@ Seguí la organización que se presentó en clase (Tabla 1).
 | `data_contract.json` | Define cómo deben ser los datos |
 | `requirements.txt` y `README.md` | Permiten reproducir el entorno y el proceso |
 | `romper_datos.py` | Daña los datos a propósito para comprobar que el pipeline se detiene (los 7 casos de clase) |
+
+También está la documentación:
+- `Informe_Actividad_2_1.pdf` / `.docx`: el informe de la actividad.
+- `docs/figuras/`: las figuras del informe.
+- `docs/generar_figuras.py`: el script que genera esas figuras a partir de los resultados.
 
 Además hay algunos archivos de apoyo:
 - `config.json`: rutas, semilla, porcentaje de prueba y accuracy mínima.
@@ -84,15 +91,9 @@ Con `make` los atajos son `make all`, `make romper`, `make mlflow` y `make clean
 ## 4. Las cuatro etapas
 
 **Figura 1**
-*Flujo del pipeline*
+*Las cuatro etapas del pipeline y dónde se puede detener*
 
-```
- prepare  ──►  validate  ──►  train  ──►  test
- carga Iris    ¿cumple el     Random      ¿accuracy
- y parte       contrato?      Forest +    >= 0.80?
- 80/20            │           MLflow         │
-                  └─ no: se detiene          └─ no: el modelo no se aprueba
-```
+![Etapas del pipeline](docs/figuras/01_pipeline.png)
 
 1. **prepare** (`src/prepare.py`): carga las 150 flores con `load_iris()` y las guarda en `data/raw/iris.csv`. Luego las parte en 120 para entrenar y 30 para probar, con la misma proporción de especies (estratificado, semilla 42). Agrego una columna `id_muestra` (IRIS-001 a IRIS-150) que el modelo no usa. Me sirve para saber exactamente qué flor falla y para comprobar que ninguna flor esté en los dos archivos.
 2. **validate** (`src/validate_data.py`): revisa `train.csv` y `test.csv` flor por flor contra el contrato. También comprueba que los ejemplos del contrato se comporten como dicen: los válidos pasan y los inválidos se rechazan por el motivo esperado.
@@ -120,6 +121,13 @@ El contrato es como un acuerdo entre quien entrega los datos y el modelo: dice q
 | `species` | entero | 0, 1 o 2 | 0 = setosa, 1 = versicolor, 2 = virginica |
 
 *Nota.* Los rangos salen de los valores reales de Iris, con un pequeño margen. Ningún campo acepta valores vacíos.
+
+**Figura 2**
+*Medidas de las 150 flores por especie y límites del contrato (recuadro punteado)*
+
+![Datos de Iris y límites del contrato](docs/figuras/02_datos_iris.png)
+
+El pétalo separa casi perfecto a setosa, pero versicolor y virginica se cruzan en una zona; ahí es donde el modelo se equivoca.
 
 También tiene dos reglas que comparan medidas: el pétalo no puede ser más ancho que largo (R01), ni más largo que el sépalo (R02). Revisé que las dos se cumplan en las 150 flores reales.
 
@@ -192,6 +200,16 @@ Todo es reproducible: con la misma semilla siempre sale lo mismo. Usé Python 3.
 
 *Nota.* Es el mismo 90 % que se obtuvo en la demostración de clase.
 
+**Figura 3**
+*Matriz de confusión en test e importancia de cada medida*
+
+![Matriz de confusión e importancia](docs/figuras/03_modelo.png)
+
+**Figura 4**
+*Accuracy en validación cruzada, entrenamiento y test (la línea roja es el mínimo de 0.80)*
+
+<img src="docs/figuras/04_accuracy.png" width="420" alt="Accuracy">
+
 En test, las 10 setosas se clasificaron bien. Una versicolor se confundió con virginica y dos virginicas con versicolor, que son las especies más parecidas. Las medidas que más pesan en el modelo son las del pétalo: ancho 0.44 y largo 0.43.
 
 ---
@@ -213,6 +231,11 @@ Para comprobar que el control de calidad sirve, `romper_datos.py` repite los 7 c
 | 5 | Faltan todas las virginica | validate | falta una especie y hay muy pocas flores |
 | 6 | El 40 % de las etiquetas mal puestas | test | accuracy 0.57, menor que 0.80 |
 | 7 | Las flores de test copiadas en train | validate | fuga de datos: 30 flores están en los dos archivos |
+
+**Figura 5**
+*Etapa en la que se detuvo el pipeline en cada caso*
+
+![Romper el pipeline](docs/figuras/05_romper_pipeline.png)
 
 *Nota.* Los casos 1 a 6 se comportan como en clase. En el caso 7, en clase el pipeline no se rompía y daba una accuracy engañosa del 100 %. Aquí la validación lo detecta comparando los `id_muestra`, como se sugirió en la sesión.
 
