@@ -148,6 +148,8 @@ También tiene dos reglas que comparan medidas: el pétalo no puede ser más anc
 
 *Nota.* Varios de estos casos son las mismas pruebas que hicimos en clase con la API.
 
+Para comprobar que el contrato es coherente con el modelo, la prueba 10 de `tests/test_model.py` pasa los ejemplos válidos por el modelo entrenado: VAL-01 da versicolor, VAL-02 setosa y VAL-03 virginica. Los inválidos nunca llegan al modelo. Es lo mismo que hará la API de la Semana 3 con cada solicitud.
+
 ---
 
 ## 6. La validación de datos

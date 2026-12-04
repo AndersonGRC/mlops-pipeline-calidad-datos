@@ -71,6 +71,13 @@ def test_09_datos_pasaron_la_validacion_del_contrato():
     assert report["passed"] is True
 
 
-def test_10_contrato_rechaza_los_casos_invalidos():
+def test_10_contrato_funciona_con_el_modelo_en_inferencia():
+    """Los ejemplos inválidos del contrato se rechazan y los válidos llegan al modelo
+    y dan una especie que existe: el contrato es coherente con el modelo."""
     for example in verify_contract_examples(CONTRACT):
         assert example["status"] == "PASS", example
+    model = joblib.load(MODEL)
+    for example in CONTRACT["examples"]["valid"]:
+        flor = pd.DataFrame([{f: example["payload"][f] for f in FEATURES}])
+        especie = int(model.predict(flor)[0])
+        assert str(especie) in CONTRACT["training_data"]["target"]["labels"], example["id"]
