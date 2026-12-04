@@ -1,0 +1,2 @@
+# Finales de línea LF en el repositorio (el Makefile y los scripts se ejecutan en Linux en CI)
+* text=auto eol=lf

@@ -1,0 +1,250 @@
+{
+  "generated_at": "2026-12-04T02:45:02+00:00",
+  "contract_version": "1.0.0",
+  "cases": [
+    {
+      "example": "VAL-01",
+      "expected": "accepted",
+      "obtained": "accepted",
+      "status": "PASS",
+      "response": {
+        "status": "accepted",
+        "http_status": 200,
+        "version_contrato": "1.0.0",
+        "predicciones": [
+          {
+            "id_oportunidad": "OP-004217",
+            "probabilidad_conversion": 0.8153,
+            "prediccion": 1,
+            "etiqueta": "convierte",
+            "umbral_decision": 0.5,
+            "version_contrato": "1.0.0"
+          }
+        ]
+      }
+    },
+    {
+      "example": "VAL-02",
+      "expected": "accepted",
+      "obtained": "accepted",
+      "status": "PASS",
+      "response": {
+        "status": "accepted",
+        "http_status": 200,
+        "version_contrato": "1.0.0",
+        "predicciones": [
+          {
+            "id_oportunidad": "OP-000001",
+            "probabilidad_conversion": 0.4029,
+            "prediccion": 0,
+            "etiqueta": "no_convierte",
+            "umbral_decision": 0.5,
+            "version_contrato": "1.0.0"
+          }
+        ]
+      }
+    },
+    {
+      "example": "INV-01",
+      "expected": "rejected",
+      "obtained": "rejected",
+      "status": "PASS",
+      "response": {
+        "status": "rejected",
+        "http_status": 422,
+        "version_contrato": "1.0.0",
+        "errores": [
+          {
+            "index": 0,
+            "field": "valor_estimado_cop",
+            "check": "not_null",
+            "message": "valor nulo no permitido",
+            "value": null
+          },
+          {
+            "index": 0,
+            "field": "dias_sin_movimiento",
+            "check": "type",
+            "message": "se esperaba integer, llegó str 'quince'",
+            "value": "quince"
+          },
+          {
+            "index": 0,
+            "field": "numero_interacciones",
+            "check": "type",
+            "message": "se esperaba integer, llegó float 3.5",
+            "value": 3.5
+          },
+          {
+            "index": 0,
+            "field": "es_cliente_recurrente",
+            "check": "type",
+            "message": "se esperaba boolean, llegó str 'si'",
+            "value": "si"
+          }
+        ]
+      }
+    },
+    {
+      "example": "INV-02",
+      "expected": "rejected",
+      "obtained": "rejected",
+      "status": "PASS",
+      "response": {
+        "status": "rejected",
+        "http_status": 422,
+        "version_contrato": "1.0.0",
+        "errores": [
+          {
+            "index": 0,
+            "field": "id_oportunidad",
+            "check": "pattern",
+            "message": "'OP-12' no cumple el patrón ^OP-[0-9]{6}$",
+            "value": "OP-12"
+          },
+          {
+            "index": 0,
+            "field": "canal_origen",
+            "check": "allowed_values",
+            "message": "'telegram' no pertenece a ['chat_web', 'whatsapp', 'tienda_fisica', 'referido', 'redes_sociales']",
+            "value": "telegram"
+          },
+          {
+            "index": 0,
+            "field": "dias_sin_movimiento",
+            "check": "min",
+            "message": "-3 < mínimo 0",
+            "value": -3
+          },
+          {
+            "index": 0,
+            "field": "descuento_ofrecido_pct",
+            "check": "max",
+            "message": "85 > máximo 60",
+            "value": 85
+          }
+        ]
+      }
+    },
+    {
+      "example": "INV-03",
+      "expected": "rejected",
+      "obtained": "rejected",
+      "status": "PASS",
+      "response": {
+        "status": "rejected",
+        "http_status": 422,
+        "version_contrato": "1.0.0",
+        "errores": [
+          {
+            "index": 0,
+            "field": "numero_cotizaciones",
+            "check": "R01_cotizaciones_vs_interacciones",
+            "message": "No puede haber más cotizaciones que interacciones, porque cada cotización se envía dentro de una interacción.",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
+      "example": "INV-04",
+      "expected": "rejected",
+      "obtained": "rejected",
+      "status": "PASS",
+      "response": {
+        "status": "rejected",
+        "http_status": 422,
+        "version_contrato": "1.0.0",
+        "errores": [
+          {
+            "index": 0,
+            "field": "numero_cotizaciones",
+            "check": "R02_descuento_requiere_cotizacion",
+            "message": "Un descuento solo existe si se envió al menos una cotización.",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
+      "example": "INV-05",
+      "expected": "rejected",
+      "obtained": "rejected",
+      "status": "PASS",
+      "response": {
+        "status": "rejected",
+        "http_status": 422,
+        "version_contrato": "1.0.0",
+        "errores": [
+          {
+            "index": 0,
+            "field": "correo_cliente",
+            "check": "unexpected_field",
+            "message": "campo no definido en el contrato",
+            "value": "cliente@ejemplo.com"
+          },
+          {
+            "index": 0,
+            "field": "tipo_cliente",
+            "check": "required",
+            "message": "campo obligatorio ausente",
+            "value": null
+          }
+        ]
+      }
+    }
+  ],
+  "batch_example": {
+    "request": {
+      "records": [
+        {
+          "id_oportunidad": "OP-004217",
+          "canal_origen": "whatsapp",
+          "tipo_cliente": "pyme",
+          "valor_estimado_cop": 3500000,
+          "dias_sin_movimiento": 4,
+          "numero_interacciones": 9,
+          "numero_cotizaciones": 2,
+          "descuento_ofrecido_pct": 10,
+          "tiempo_respuesta_horas": 2.5,
+          "es_cliente_recurrente": true
+        },
+        {
+          "id_oportunidad": "OP-000001",
+          "canal_origen": "tienda_fisica",
+          "tipo_cliente": "persona_natural",
+          "valor_estimado_cop": 10000,
+          "dias_sin_movimiento": 0,
+          "numero_interacciones": 0,
+          "numero_cotizaciones": 0,
+          "descuento_ofrecido_pct": 0,
+          "tiempo_respuesta_horas": 0,
+          "es_cliente_recurrente": false
+        }
+      ]
+    },
+    "response": {
+      "status": "accepted",
+      "http_status": 200,
+      "version_contrato": "1.0.0",
+      "predicciones": [
+        {
+          "id_oportunidad": "OP-004217",
+          "probabilidad_conversion": 0.8153,
+          "prediccion": 1,
+          "etiqueta": "convierte",
+          "umbral_decision": 0.5,
+          "version_contrato": "1.0.0"
+        },
+        {
+          "id_oportunidad": "OP-000001",
+          "probabilidad_conversion": 0.4029,
+          "prediccion": 0,
+          "etiqueta": "no_convierte",
+          "umbral_decision": 0.5,
+          "version_contrato": "1.0.0"
+        }
+      ]
+    }
+  }
+}

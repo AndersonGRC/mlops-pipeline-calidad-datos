@@ -1,0 +1,65 @@
+{
+  "project": {
+    "name": "mlops-pipeline-calidad-datos",
+    "description": "Pipeline reproducible de entrenamiento y validación para predecir la conversión de oportunidades del CRM de CyberShop",
+    "random_seed": 42
+  },
+  "paths": {
+    "contract": "contracts/data_contract.json",
+    "raw_data": "data/raw/oportunidades_crm.csv",
+    "injected_anomalies": "data/raw/anomalias_inyectadas.json",
+    "validated_data": "data/interim/oportunidades_validas.csv",
+    "quarantine_data": "data/quarantine/oportunidades_rechazadas.csv",
+    "train_data": "data/processed/train.csv",
+    "test_data": "data/processed/test.csv",
+    "model": "models/model.pkl",
+    "model_metadata": "models/model_metadata.json",
+    "contract_report": "reports/contract_check.json",
+    "validation_report": "reports/validation_report.json",
+    "metrics_report": "reports/metrics.json",
+    "prediction_report": "reports/prediction_example.json",
+    "pipeline_summary": "reports/pipeline_summary.json",
+    "log_file": "logs/pipeline.log"
+  },
+  "data_generation": {
+    "n_records": 2000,
+    "anomaly_rate": 0.03,
+    "n_duplicates": 6
+  },
+  "validation": {
+    "min_rows": 500,
+    "max_invalid_ratio": 0.05,
+    "max_duplicate_ratio": 0.01,
+    "min_class_ratio": 0.10,
+    "max_issues_in_report": 50
+  },
+  "split": {
+    "test_size": 0.2,
+    "stratify": true
+  },
+  "model": {
+    "algorithm": "RandomForestClassifier",
+    "hyperparameters": {
+      "n_estimators": 200,
+      "max_depth": 8,
+      "min_samples_leaf": 5,
+      "class_weight": "balanced",
+      "n_jobs": 1
+    },
+    "cv_folds": 5,
+    "decision_threshold": 0.5
+  },
+  "mlflow": {
+    "enabled": true,
+    "tracking_uri": "sqlite:///mlflow.db",
+    "experiment_name": "Proyecto_Final_Grado",
+    "run_name": "crm-conversion-random-forest",
+    "registered_model_artifact": "crm_conversion_model"
+  },
+  "quality_gates": {
+    "min_roc_auc": 0.70,
+    "min_f1": 0.60,
+    "min_accuracy_lift_over_baseline": 0.05,
+    "min_injected_anomaly_recall": 1.0
+  }
+}

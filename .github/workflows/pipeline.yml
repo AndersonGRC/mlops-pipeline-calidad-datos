@@ -1,0 +1,39 @@
+name: pipeline
+
+# Reproduce el pipeline completo desde cero en una máquina limpia en cada push:
+# si `make all` falla aquí, el pipeline no es reproducible.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  make-all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      DO_NOT_TRACK: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: make install PYTHON=python
+
+      - name: Ejecutar el pipeline completo (un solo comando)
+        run: make all PYTHON=python
+
+      - name: Publicar logs y reportes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-pipeline
+          path: |
+            logs/pipeline.log
+            reports/
+            data/quarantine/

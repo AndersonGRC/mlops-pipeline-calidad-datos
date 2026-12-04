@@ -1,0 +1,102 @@
+{
+  "generated_at": "2026-12-04T02:44:49+00:00",
+  "contract": {
+    "name": "cybershop_crm_conversion_input",
+    "version": "1.0.0",
+    "sha256": "63e20e65726256b006c70e9d3fb0468f8d95a328465fe0612caf7b91c482451b"
+  },
+  "examples": [
+    {
+      "id": "VAL-01",
+      "expected": "valid",
+      "status": "PASS",
+      "detail": "sin errores"
+    },
+    {
+      "id": "VAL-02",
+      "expected": "valid",
+      "status": "PASS",
+      "detail": "sin errores"
+    },
+    {
+      "id": "INV-01",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "dias_sin_movimiento:type",
+          "es_cliente_recurrente:type",
+          "numero_interacciones:type",
+          "valor_estimado_cop:not_null"
+        ],
+        "esperados": [
+          "dias_sin_movimiento:type",
+          "es_cliente_recurrente:type",
+          "numero_interacciones:type",
+          "valor_estimado_cop:not_null"
+        ]
+      }
+    },
+    {
+      "id": "INV-02",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "canal_origen:allowed_values",
+          "descuento_ofrecido_pct:max",
+          "dias_sin_movimiento:min",
+          "id_oportunidad:pattern"
+        ],
+        "esperados": [
+          "canal_origen:allowed_values",
+          "descuento_ofrecido_pct:max",
+          "dias_sin_movimiento:min",
+          "id_oportunidad:pattern"
+        ]
+      }
+    },
+    {
+      "id": "INV-03",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "numero_cotizaciones:R01_cotizaciones_vs_interacciones"
+        ],
+        "esperados": [
+          "numero_cotizaciones:R01_cotizaciones_vs_interacciones"
+        ]
+      }
+    },
+    {
+      "id": "INV-04",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "numero_cotizaciones:R02_descuento_requiere_cotizacion"
+        ],
+        "esperados": [
+          "numero_cotizaciones:R02_descuento_requiere_cotizacion"
+        ]
+      }
+    },
+    {
+      "id": "INV-05",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "correo_cliente:unexpected_field",
+          "tipo_cliente:required"
+        ],
+        "esperados": [
+          "correo_cliente:unexpected_field",
+          "tipo_cliente:required"
+        ]
+      }
+    }
+  ],
+  "passed": true
+}

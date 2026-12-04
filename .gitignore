@@ -1,0 +1,26 @@
+# Artefactos generados por el pipeline (se reproducen con `make all`)
+data/
+models/
+reports/
+logs/
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Entorno y secretos
+.env
+.env.*
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

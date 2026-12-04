@@ -1,0 +1,105 @@
+{
+  "generated_at": "2026-12-04T02:45:02+00:00",
+  "model": "models/model.pkl",
+  "mlflow_run_id": "fb4d457b763e4a02b0b94ae50d34f5f5",
+  "contract_version": "1.0.0",
+  "test_rows": 388,
+  "decision_threshold": 0.5,
+  "metrics": {
+    "accuracy": 0.6907,
+    "precision": 0.6114,
+    "recall": 0.673,
+    "f1": 0.6407,
+    "roc_auc": 0.7668,
+    "average_precision": 0.7191,
+    "confusion_matrix": {
+      "tn": 161,
+      "fp": 68,
+      "fn": 52,
+      "tp": 107
+    }
+  },
+  "baseline": {
+    "strategy": "clase mayoritaria del train",
+    "majority_class": 0,
+    "accuracy": 0.5902
+  },
+  "cv_metrics": {
+    "cv_roc_auc_mean": 0.8178,
+    "cv_roc_auc_std": 0.0168,
+    "cv_f1_mean": 0.7077,
+    "cv_f1_std": 0.0216,
+    "cv_precision_mean": 0.6734,
+    "cv_precision_std": 0.0321,
+    "cv_recall_mean": 0.7465,
+    "cv_recall_std": 0.0204,
+    "cv_accuracy_mean": 0.7474,
+    "cv_accuracy_std": 0.0229
+  },
+  "feature_importances_top10": [
+    {
+      "variable": "dias_sin_movimiento",
+      "importancia": 0.2794
+    },
+    {
+      "variable": "numero_cotizaciones",
+      "importancia": 0.1589
+    },
+    {
+      "variable": "numero_interacciones",
+      "importancia": 0.1335
+    },
+    {
+      "variable": "tiempo_respuesta_horas",
+      "importancia": 0.1152
+    },
+    {
+      "variable": "descuento_ofrecido_pct",
+      "importancia": 0.0971
+    },
+    {
+      "variable": "valor_estimado_cop",
+      "importancia": 0.075
+    },
+    {
+      "variable": "es_cliente_recurrente",
+      "importancia": 0.0491
+    },
+    {
+      "variable": "canal_origen_referido",
+      "importancia": 0.0175
+    },
+    {
+      "variable": "canal_origen_redes_sociales",
+      "importancia": 0.015
+    },
+    {
+      "variable": "canal_origen_tienda_fisica",
+      "importancia": 0.0134
+    }
+  ],
+  "quality_gates": [
+    {
+      "gate": "roc_auc",
+      "value": 0.7668,
+      "operator": ">=",
+      "threshold": 0.7,
+      "status": "PASS"
+    },
+    {
+      "gate": "f1",
+      "value": 0.6407,
+      "operator": ">=",
+      "threshold": 0.6,
+      "status": "PASS"
+    },
+    {
+      "gate": "accuracy_vs_linea_base",
+      "value": 0.6907,
+      "operator": ">=",
+      "threshold": 0.6402,
+      "status": "PASS"
+    }
+  ],
+  "gate_passed": true
+}

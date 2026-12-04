@@ -1,0 +1,760 @@
+{
+  "generated_at": "2026-12-04T02:44:49+00:00",
+  "input": {
+    "path": "data/raw/oportunidades_crm.csv",
+    "sha256": "071c4631a382b5590cdd823eefb1333909ed312a2adab180a30e5ac4c9f70503"
+  },
+  "contract": {
+    "name": "cybershop_crm_conversion_input",
+    "version": "1.0.0"
+  },
+  "thresholds": {
+    "min_rows": 500,
+    "max_invalid_ratio": 0.05,
+    "max_duplicate_ratio": 0.01,
+    "min_class_ratio": 0.1,
+    "max_issues_in_report": 50
+  },
+  "summary": {
+    "total_rows": 2006,
+    "valid_rows": 1940,
+    "invalid_rows": 66,
+    "invalid_ratio": 0.032901,
+    "duplicate_keys": 6,
+    "class_distribution": {
+      "0": 1146,
+      "1": 794
+    }
+  },
+  "dataset_checks": [
+    {
+      "check": "esquema_columnas",
+      "status": "PASS",
+      "detail": "faltantes=ninguna; inesperadas=ninguna"
+    },
+    {
+      "check": "volumen_minimo",
+      "status": "PASS",
+      "detail": "1940 registros válidos (mínimo 500)"
+    },
+    {
+      "check": "proporcion_invalidos",
+      "status": "PASS",
+      "detail": "3.29% inválidos (máximo 5%)"
+    },
+    {
+      "check": "claves_duplicadas",
+      "status": "PASS",
+      "detail": "6 duplicados = 0.30% (máximo 1%)"
+    },
+    {
+      "check": "balance_clases",
+      "status": "PASS",
+      "detail": "proporciones 0=59.1%, 1=40.9% (mínimo por clase 10%)"
+    },
+    {
+      "check": "deteccion_anomalias_inyectadas",
+      "status": "PASS",
+      "detail": "66/66 anomalías inyectadas detectadas (recall=100%)"
+    }
+  ],
+  "field_checks": [
+    {
+      "field": "id_oportunidad",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "id_oportunidad",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "id_oportunidad",
+      "check": "type",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "id_oportunidad",
+      "check": "pattern",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "id_oportunidad",
+      "check": "duplicate_key",
+      "failures": 6,
+      "status": "FAIL"
+    },
+    {
+      "field": "canal_origen",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "canal_origen",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "canal_origen",
+      "check": "type",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "canal_origen",
+      "check": "allowed_values",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "tipo_cliente",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "tipo_cliente",
+      "check": "not_null",
+      "failures": 5,
+      "status": "FAIL"
+    },
+    {
+      "field": "tipo_cliente",
+      "check": "type",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "tipo_cliente",
+      "check": "allowed_values",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "valor_estimado_cop",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "valor_estimado_cop",
+      "check": "not_null",
+      "failures": 5,
+      "status": "FAIL"
+    },
+    {
+      "field": "valor_estimado_cop",
+      "check": "type",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "valor_estimado_cop",
+      "check": "min",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "valor_estimado_cop",
+      "check": "max",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "dias_sin_movimiento",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "dias_sin_movimiento",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "dias_sin_movimiento",
+      "check": "type",
+      "failures": 5,
+      "status": "FAIL"
+    },
+    {
+      "field": "dias_sin_movimiento",
+      "check": "min",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "dias_sin_movimiento",
+      "check": "max",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_interacciones",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_interacciones",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_interacciones",
+      "check": "type",
+      "failures": 5,
+      "status": "FAIL"
+    },
+    {
+      "field": "numero_interacciones",
+      "check": "min",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_interacciones",
+      "check": "max",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_cotizaciones",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_cotizaciones",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_cotizaciones",
+      "check": "type",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_cotizaciones",
+      "check": "min",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "numero_cotizaciones",
+      "check": "max",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "descuento_ofrecido_pct",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "descuento_ofrecido_pct",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "descuento_ofrecido_pct",
+      "check": "type",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "descuento_ofrecido_pct",
+      "check": "min",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "descuento_ofrecido_pct",
+      "check": "max",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "tiempo_respuesta_horas",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "tiempo_respuesta_horas",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "tiempo_respuesta_horas",
+      "check": "type",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "tiempo_respuesta_horas",
+      "check": "min",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "tiempo_respuesta_horas",
+      "check": "max",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "es_cliente_recurrente",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "es_cliente_recurrente",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "es_cliente_recurrente",
+      "check": "type",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "convirtio",
+      "check": "required",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "convirtio",
+      "check": "not_null",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "convirtio",
+      "check": "type",
+      "failures": 0,
+      "status": "PASS"
+    },
+    {
+      "field": "convirtio",
+      "check": "allowed_values",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "*",
+      "check": "R01_cotizaciones_vs_interacciones",
+      "failures": 4,
+      "status": "FAIL"
+    },
+    {
+      "field": "*",
+      "check": "R02_descuento_requiere_cotizacion",
+      "failures": 4,
+      "status": "FAIL"
+    }
+  ],
+  "nulls_by_field": {
+    "valor_estimado_cop": 5,
+    "tipo_cliente": 5
+  },
+  "issues_by_check": {
+    "type": 18,
+    "not_null": 10,
+    "min": 8,
+    "allowed_values": 8,
+    "duplicate_key": 6,
+    "max": 4,
+    "pattern": 4,
+    "R01_cotizaciones_vs_interacciones": 4,
+    "R02_descuento_requiere_cotizacion": 4
+  },
+  "issues_by_field": {
+    "id_oportunidad": 10,
+    "valor_estimado_cop": 9,
+    "dias_sin_movimiento": 9,
+    "numero_cotizaciones": 8,
+    "tipo_cliente": 5,
+    "numero_interacciones": 5,
+    "es_cliente_recurrente": 4,
+    "tiempo_respuesta_horas": 4,
+    "descuento_ofrecido_pct": 4,
+    "canal_origen": 4,
+    "convirtio": 4
+  },
+  "sample_issues": [
+    {
+      "linea": 4,
+      "field": "valor_estimado_cop",
+      "check": "not_null",
+      "message": "valor nulo no permitido",
+      "value": ""
+    },
+    {
+      "linea": 37,
+      "field": "tipo_cliente",
+      "check": "not_null",
+      "message": "valor nulo no permitido",
+      "value": "NA"
+    },
+    {
+      "linea": 85,
+      "field": "dias_sin_movimiento",
+      "check": "type",
+      "message": "se esperaba integer, llegó str 'quince'",
+      "value": "quince"
+    },
+    {
+      "linea": 92,
+      "field": "numero_interacciones",
+      "check": "type",
+      "message": "se esperaba integer, llegó str '7.5'",
+      "value": "7.5"
+    },
+    {
+      "linea": 138,
+      "field": "es_cliente_recurrente",
+      "check": "type",
+      "message": "se esperaba boolean, llegó str 'si'",
+      "value": "si"
+    },
+    {
+      "linea": 186,
+      "field": "tiempo_respuesta_horas",
+      "check": "type",
+      "message": "se esperaba number, llegó str 'inf'",
+      "value": "inf"
+    },
+    {
+      "linea": 199,
+      "field": "dias_sin_movimiento",
+      "check": "min",
+      "message": "-29 < mínimo 0",
+      "value": -29
+    },
+    {
+      "linea": 234,
+      "field": "descuento_ofrecido_pct",
+      "check": "max",
+      "message": "88.0 > máximo 60",
+      "value": 88.0
+    },
+    {
+      "linea": 288,
+      "field": "valor_estimado_cop",
+      "check": "min",
+      "message": "5000.0 < mínimo 10000",
+      "value": 5000.0
+    },
+    {
+      "linea": 303,
+      "field": "canal_origen",
+      "check": "allowed_values",
+      "message": "'email' no pertenece a ['chat_web', 'whatsapp', 'tienda_fisica', 'referido', 'redes_sociales']",
+      "value": "email"
+    },
+    {
+      "linea": 316,
+      "field": "id_oportunidad",
+      "check": "pattern",
+      "message": "'OP000315' no cumple el patrón ^OP-[0-9]{6}$",
+      "value": "OP000315"
+    },
+    {
+      "linea": 347,
+      "field": "numero_cotizaciones",
+      "check": "R01_cotizaciones_vs_interacciones",
+      "message": "No puede haber más cotizaciones que interacciones, porque cada cotización se envía dentro de una interacción.",
+      "value": null
+    },
+    {
+      "linea": 393,
+      "field": "numero_cotizaciones",
+      "check": "R02_descuento_requiere_cotizacion",
+      "message": "Un descuento solo existe si se envió al menos una cotización.",
+      "value": null
+    },
+    {
+      "linea": 467,
+      "field": "convirtio",
+      "check": "allowed_values",
+      "message": "2 no pertenece a [0, 1]",
+      "value": 2
+    },
+    {
+      "linea": 479,
+      "field": "valor_estimado_cop",
+      "check": "not_null",
+      "message": "valor nulo no permitido",
+      "value": ""
+    },
+    {
+      "linea": 515,
+      "field": "tipo_cliente",
+      "check": "not_null",
+      "message": "valor nulo no permitido",
+      "value": "NA"
+    },
+    {
+      "linea": 555,
+      "field": "dias_sin_movimiento",
+      "check": "type",
+      "message": "se esperaba integer, llegó str 'quince'",
+      "value": "quince"
+    },
+    {
+      "linea": 576,
+      "field": "numero_interacciones",
+      "check": "type",
+      "message": "se esperaba integer, llegó str '7.5'",
+      "value": "7.5"
+    },
+    {
+      "linea": 587,
+      "field": "es_cliente_recurrente",
+      "check": "type",
+      "message": "se esperaba boolean, llegó str 'si'",
+      "value": "si"
+    },
+    {
+      "linea": 634,
+      "field": "tiempo_respuesta_horas",
+      "check": "type",
+      "message": "se esperaba number, llegó str 'inf'",
+      "value": "inf"
+    },
+    {
+      "linea": 641,
+      "field": "dias_sin_movimiento",
+      "check": "min",
+      "message": "-9 < mínimo 0",
+      "value": -9
+    },
+    {
+      "linea": 682,
+      "field": "descuento_ofrecido_pct",
+      "check": "max",
+      "message": "94.0 > máximo 60",
+      "value": 94.0
+    },
+    {
+      "linea": 726,
+      "field": "valor_estimado_cop",
+      "check": "min",
+      "message": "5000.0 < mínimo 10000",
+      "value": 5000.0
+    },
+    {
+      "linea": 744,
+      "field": "canal_origen",
+      "check": "allowed_values",
+      "message": "'email' no pertenece a ['chat_web', 'whatsapp', 'tienda_fisica', 'referido', 'redes_sociales']",
+      "value": "email"
+    },
+    {
+      "linea": 750,
+      "field": "id_oportunidad",
+      "check": "pattern",
+      "message": "'OP000749' no cumple el patrón ^OP-[0-9]{6}$",
+      "value": "OP000749"
+    },
+    {
+      "linea": 887,
+      "field": "numero_cotizaciones",
+      "check": "R01_cotizaciones_vs_interacciones",
+      "message": "No puede haber más cotizaciones que interacciones, porque cada cotización se envía dentro de una interacción.",
+      "value": null
+    },
+    {
+      "linea": 896,
+      "field": "numero_cotizaciones",
+      "check": "R02_descuento_requiere_cotizacion",
+      "message": "Un descuento solo existe si se envió al menos una cotización.",
+      "value": null
+    },
+    {
+      "linea": 903,
+      "field": "convirtio",
+      "check": "allowed_values",
+      "message": "2 no pertenece a [0, 1]",
+      "value": 2
+    },
+    {
+      "linea": 943,
+      "field": "valor_estimado_cop",
+      "check": "not_null",
+      "message": "valor nulo no permitido",
+      "value": ""
+    },
+    {
+      "linea": 944,
+      "field": "tipo_cliente",
+      "check": "not_null",
+      "message": "valor nulo no permitido",
+      "value": "NA"
+    },
+    {
+      "linea": 961,
+      "field": "dias_sin_movimiento",
+      "check": "type",
+      "message": "se esperaba integer, llegó str 'quince'",
+      "value": "quince"
+    },
+    {
+      "linea": 966,
+      "field": "numero_interacciones",
+      "check": "type",
+      "message": "se esperaba integer, llegó str '7.5'",
+      "value": "7.5"
+    },
+    {
+      "linea": 1053,
+      "field": "es_cliente_recurrente",
+      "check": "type",
+      "message": "se esperaba boolean, llegó str 'si'",
+      "value": "si"
+    },
+    {
+      "linea": 1068,
+      "field": "tiempo_respuesta_horas",
+      "check": "type",
+      "message": "se esperaba number, llegó str 'inf'",
+      "value": "inf"
+    },
+    {
+      "linea": 1088,
+      "field": "dias_sin_movimiento",
+      "check": "min",
+      "message": "-6 < mínimo 0",
+      "value": -6
+    },
+    {
+      "linea": 1092,
+      "field": "descuento_ofrecido_pct",
+      "check": "max",
+      "message": "73.0 > máximo 60",
+      "value": 73.0
+    },
+    {
+      "linea": 1156,
+      "field": "valor_estimado_cop",
+      "check": "min",
+      "message": "5000.0 < mínimo 10000",
+      "value": 5000.0
+    },
+    {
+      "linea": 1231,
+      "field": "canal_origen",
+      "check": "allowed_values",
+      "message": "'telegram' no pertenece a ['chat_web', 'whatsapp', 'tienda_fisica', 'referido', 'redes_sociales']",
+      "value": "telegram"
+    },
+    {
+      "linea": 1250,
+      "field": "id_oportunidad",
+      "check": "pattern",
+      "message": "'OP001249' no cumple el patrón ^OP-[0-9]{6}$",
+      "value": "OP001249"
+    },
+    {
+      "linea": 1252,
+      "field": "numero_cotizaciones",
+      "check": "R01_cotizaciones_vs_interacciones",
+      "message": "No puede haber más cotizaciones que interacciones, porque cada cotización se envía dentro de una interacción.",
+      "value": null
+    },
+    {
+      "linea": 1265,
+      "field": "numero_cotizaciones",
+      "check": "R02_descuento_requiere_cotizacion",
+      "message": "Un descuento solo existe si se envió al menos una cotización.",
+      "value": null
+    },
+    {
+      "linea": 1334,
+      "field": "convirtio",
+      "check": "allowed_values",
+      "message": "2 no pertenece a [0, 1]",
+      "value": 2
+    },
+    {
+      "linea": 1346,
+      "field": "valor_estimado_cop",
+      "check": "not_null",
+      "message": "valor nulo no permitido",
+      "value": ""
+    },
+    {
+      "linea": 1349,
+      "field": "tipo_cliente",
+      "check": "not_null",
+      "message": "valor nulo no permitido",
+      "value": "NA"
+    },
+    {
+      "linea": 1363,
+      "field": "dias_sin_movimiento",
+      "check": "type",
+      "message": "se esperaba integer, llegó str 'quince'",
+      "value": "quince"
+    },
+    {
+      "linea": 1470,
+      "field": "numero_interacciones",
+      "check": "type",
+      "message": "se esperaba integer, llegó str '7.5'",
+      "value": "7.5"
+    },
+    {
+      "linea": 1525,
+      "field": "es_cliente_recurrente",
+      "check": "type",
+      "message": "se esperaba boolean, llegó str 'si'",
+      "value": "si"
+    },
+    {
+      "linea": 1564,
+      "field": "tiempo_respuesta_horas",
+      "check": "type",
+      "message": "se esperaba number, llegó str 'inf'",
+      "value": "inf"
+    },
+    {
+      "linea": 1643,
+      "field": "dias_sin_movimiento",
+      "check": "min",
+      "message": "-17 < mínimo 0",
+      "value": -17
+    },
+    {
+      "linea": 1658,
+      "field": "descuento_ofrecido_pct",
+      "check": "max",
+      "message": "94.0 > máximo 60",
+      "value": 94.0
+    }
+  ],
+  "gate_passed": true,
+  "outputs": {
+    "validated": "data/interim/oportunidades_validas.csv",
+    "quarantine": "data/quarantine/oportunidades_rechazadas.csv"
+  }
+}
