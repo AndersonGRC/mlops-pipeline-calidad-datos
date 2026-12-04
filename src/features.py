@@ -14,7 +14,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder
 
-from src.data_validation import feature_fields
+from src.validate_data import feature_fields
 
 
 def split_feature_types(contract: dict[str, Any]) -> tuple[list[dict], list[str], list[str]]:
@@ -36,13 +36,10 @@ def build_preprocessor(contract: dict[str, Any]) -> ColumnTransformer:
         handle_unknown="error",  # una categoría fuera de contrato es un error y no se ignora
         sparse_output=False,
     )
-    return ColumnTransformer(
-        transformers=[
-            ("categoricas", encoder, [spec["name"] for spec in categorical]),
-            ("numericas", "passthrough", numeric + boolean),
-        ],
-        verbose_feature_names_out=False,
-    )
+    transformers = [("numericas", "passthrough", numeric + boolean)]
+    if categorical:  # Iris solo tiene medidas numéricas; el one-hot queda listo por si el contrato crece
+        transformers.insert(0, ("categoricas", encoder, [spec["name"] for spec in categorical]))
+    return ColumnTransformer(transformers=transformers, verbose_feature_names_out=False)
 
 
 def to_model_frame(data: pd.DataFrame | list[dict[str, Any]], contract: dict[str, Any]) -> pd.DataFrame:

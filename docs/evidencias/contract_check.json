@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-04T02:44:49+00:00",
+  "generated_at": "2026-12-04T03:18:03+00:00",
   "contract": {
-    "name": "cybershop_crm_conversion_input",
+    "name": "iris_species_classifier_input",
     "version": "1.0.0",
-    "sha256": "63e20e65726256b006c70e9d3fb0468f8d95a328465fe0612caf7b91c482451b"
+    "sha256": "30a64772537f2f51dcffbcfd2d00ca8155559f38bec20bc23ef3239ca08cbd0a"
   },
   "examples": [
     {
@@ -19,21 +19,21 @@
       "detail": "sin errores"
     },
     {
+      "id": "VAL-03",
+      "expected": "valid",
+      "status": "PASS",
+      "detail": "sin errores"
+    },
+    {
       "id": "INV-01",
       "expected": "invalid",
       "status": "PASS",
       "detail": {
         "detectados": [
-          "dias_sin_movimiento:type",
-          "es_cliente_recurrente:type",
-          "numero_interacciones:type",
-          "valor_estimado_cop:not_null"
+          "petal_width:not_null"
         ],
         "esperados": [
-          "dias_sin_movimiento:type",
-          "es_cliente_recurrente:type",
-          "numero_interacciones:type",
-          "valor_estimado_cop:not_null"
+          "petal_width:not_null"
         ]
       }
     },
@@ -43,16 +43,14 @@
       "status": "PASS",
       "detail": {
         "detectados": [
-          "canal_origen:allowed_values",
-          "descuento_ofrecido_pct:max",
-          "dias_sin_movimiento:min",
-          "id_oportunidad:pattern"
+          "petal_length:type",
+          "sepal_length:type",
+          "sepal_width:type"
         ],
         "esperados": [
-          "canal_origen:allowed_values",
-          "descuento_ofrecido_pct:max",
-          "dias_sin_movimiento:min",
-          "id_oportunidad:pattern"
+          "petal_length:type",
+          "sepal_length:type",
+          "sepal_width:type"
         ]
       }
     },
@@ -62,10 +60,12 @@
       "status": "PASS",
       "detail": {
         "detectados": [
-          "numero_cotizaciones:R01_cotizaciones_vs_interacciones"
+          "petal_length:max",
+          "sepal_width:min"
         ],
         "esperados": [
-          "numero_cotizaciones:R01_cotizaciones_vs_interacciones"
+          "petal_length:max",
+          "sepal_width:min"
         ]
       }
     },
@@ -75,10 +75,12 @@
       "status": "PASS",
       "detail": {
         "detectados": [
-          "numero_cotizaciones:R02_descuento_requiere_cotizacion"
+          "color:unexpected_field",
+          "petal_length:required"
         ],
         "esperados": [
-          "numero_cotizaciones:R02_descuento_requiere_cotizacion"
+          "color:unexpected_field",
+          "petal_length:required"
         ]
       }
     },
@@ -88,12 +90,25 @@
       "status": "PASS",
       "detail": {
         "detectados": [
-          "correo_cliente:unexpected_field",
-          "tipo_cliente:required"
+          "petal_width:R01_ancho_petalo_vs_largo"
         ],
         "esperados": [
-          "correo_cliente:unexpected_field",
-          "tipo_cliente:required"
+          "petal_width:R01_ancho_petalo_vs_largo"
+        ]
+      }
+    },
+    {
+      "id": "INV-06",
+      "expected": "invalid",
+      "status": "PASS",
+      "detail": {
+        "detectados": [
+          "id_muestra:pattern",
+          "species:unexpected_field"
+        ],
+        "esperados": [
+          "id_muestra:pattern",
+          "species:unexpected_field"
         ]
       }
     }

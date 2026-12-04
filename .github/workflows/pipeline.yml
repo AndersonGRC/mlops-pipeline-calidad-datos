@@ -28,12 +28,15 @@ jobs:
       - name: Ejecutar el pipeline completo (un solo comando)
         run: make all PYTHON=python
 
+      - name: Romper el pipeline a propósito (7 casos de la clase)
+        run: make experimento PYTHON=python
+
       - name: Publicar logs y reportes
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: evidencias-pipeline
           path: |
-            logs/pipeline.log
+            logs/
             reports/
             data/quarantine/

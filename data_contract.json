@@ -1,0 +1,212 @@
+{
+  "contract_name": "iris_species_classifier_input",
+  "version": "1.0.0",
+  "status": "active",
+  "effective_date": "2026-12-03",
+  "description": "Contrato de Datos oficial del clasificador de especies de Iris. Define qué datos acepta el modelo en el entrenamiento y en la inferencia futura (API de la Semana 3) y qué pasa cuando no se cumple.",
+  "owner": {
+    "author": "Anderson Germán Roa Cabiativa",
+    "program": "Especialización en Ciencia de Datos, Universidad Santo Tomás",
+    "course": "Seminario de Grado II"
+  },
+  "dataset": {
+    "name": "Iris (Fisher, 1936)",
+    "source": "sklearn.datasets.load_iris(), copia del UCI Machine Learning Repository incluida en scikit-learn",
+    "rows": 150,
+    "classes": 3,
+    "unit": "centímetros"
+  },
+  "versioning_policy": "SemVer. MAJOR: se elimina o renombra un campo, o se restringe un rango o dominio. MINOR: se agrega un campo opcional o se amplía un rango. PATCH: cambios en descripciones o ejemplos. Todo cambio debe volver a ejecutar `make all`.",
+  "model": {
+    "name": "iris_species_classifier",
+    "task": "multiclass_classification",
+    "algorithm": "RandomForestClassifier",
+    "framework": "scikit-learn",
+    "artifact": "models/model.pkl",
+    "mlflow_experiment": "Proyecto_Final_Grado",
+    "target": "species"
+  },
+  "inference": {
+    "interface": "Registro JSON único u objeto {\"records\": [...]} con un lote de registros. Interfaz prevista: POST /predict (FastAPI + Pydantic, Semana 3).",
+    "content_type": "application/json",
+    "encoding": "UTF-8",
+    "strict_types": true,
+    "type_coercion": "Ninguna. Las medidas deben llegar como números JSON: \"5.1\" (texto), \"cinco\" o true se rechazan.",
+    "unknown_fields_policy": "reject",
+    "on_validation_error": "Se rechaza la solicitud completa (atómica) y se devuelve la lista de errores {indice, campo, regla, mensaje}. Equivalente HTTP: 422 Unprocessable Entity.",
+    "max_batch_size": 1000,
+    "output": {
+      "id_muestra": "se devuelve si llegó en la solicitud",
+      "prediccion": "código de la especie (0, 1 o 2)",
+      "especie": "setosa, versicolor o virginica",
+      "probabilidad": "probabilidad que el modelo asigna a la especie predicha (0 a 1)"
+    }
+  },
+  "training_data": {
+    "format": "CSV UTF-8, separador coma, punto decimal, con encabezado obligatorio",
+    "primary_key": "id_muestra",
+    "null_tokens": ["", "NA", "N/A", "null", "None", "NaN"],
+    "type_coercion": "Desde texto CSV, con reglas estrictas: entero ^[+-]?\\d+$; número decimal finito con punto (se rechazan '5,1', 'cinco', NaN e infinito).",
+    "target": {
+      "name": "species",
+      "type": "integer",
+      "required": true,
+      "nullable": false,
+      "allowed_values": [0, 1, 2],
+      "labels": {"0": "setosa", "1": "versicolor", "2": "virginica"},
+      "description": "Variable objetivo: especie de la flor. Solo existe en los datos de entrenamiento; nunca se envía en inferencia."
+    }
+  },
+  "fields": [
+    {
+      "name": "id_muestra",
+      "role": "identifier",
+      "type": "string",
+      "required": false,
+      "nullable": false,
+      "pattern": "^IRIS-[0-9]{3}$",
+      "description": "Identificador de la flor: número de fila del dataset original. Sirve para trazabilidad y para detectar fuga de datos; no es variable del modelo. Obligatorio en el CSV de entrenamiento y opcional en la inferencia.",
+      "example": "IRIS-001"
+    },
+    {
+      "name": "sepal_length",
+      "role": "feature",
+      "type": "number",
+      "required": true,
+      "nullable": false,
+      "min": 4.0,
+      "max": 8.0,
+      "unit": "cm",
+      "description": "Longitud del sépalo. Rango observado en Iris: 4.3 a 7.9 cm.",
+      "example": 5.1
+    },
+    {
+      "name": "sepal_width",
+      "role": "feature",
+      "type": "number",
+      "required": true,
+      "nullable": false,
+      "min": 2.0,
+      "max": 4.5,
+      "unit": "cm",
+      "description": "Ancho del sépalo. Rango observado en Iris: 2.0 a 4.4 cm.",
+      "example": 3.5
+    },
+    {
+      "name": "petal_length",
+      "role": "feature",
+      "type": "number",
+      "required": true,
+      "nullable": false,
+      "min": 1.0,
+      "max": 7.0,
+      "unit": "cm",
+      "description": "Longitud del pétalo. Rango observado en Iris: 1.0 a 6.9 cm.",
+      "example": 1.4
+    },
+    {
+      "name": "petal_width",
+      "role": "feature",
+      "type": "number",
+      "required": true,
+      "nullable": false,
+      "min": 0.1,
+      "max": 2.5,
+      "unit": "cm",
+      "description": "Ancho del pétalo. Rango observado en Iris: 0.1 a 2.5 cm.",
+      "example": 0.2
+    }
+  ],
+  "rules": [
+    {
+      "id": "R01_ancho_petalo_vs_largo",
+      "type": "comparison",
+      "left": "petal_width",
+      "operator": "<=",
+      "right_field": "petal_length",
+      "description": "El ancho del pétalo no puede ser mayor que su largo (se cumple en las 150 flores de Iris)."
+    },
+    {
+      "id": "R02_petalo_vs_sepalo",
+      "type": "comparison",
+      "left": "petal_length",
+      "operator": "<=",
+      "right_field": "sepal_length",
+      "description": "El pétalo no puede ser más largo que el sépalo (se cumple en las 150 flores de Iris)."
+    }
+  ],
+  "examples": {
+    "valid": [
+      {
+        "id": "VAL-01",
+        "description": "Flor típica de versicolor (valores usados en la clase de la Semana 5).",
+        "payload": {"sepal_length": 6.0, "sepal_width": 2.9, "petal_length": 4.5, "petal_width": 1.5}
+      },
+      {
+        "id": "VAL-02",
+        "description": "Todos los valores en el límite inferior del rango, con id_muestra opcional: deben aceptarse.",
+        "payload": {"id_muestra": "IRIS-001", "sepal_length": 4.0, "sepal_width": 2.0, "petal_length": 1.0, "petal_width": 0.1}
+      },
+      {
+        "id": "VAL-03",
+        "description": "Todos los valores en el límite superior del rango: deben aceptarse.",
+        "payload": {"sepal_length": 8.0, "sepal_width": 4.5, "petal_length": 7.0, "petal_width": 2.5}
+      }
+    ],
+    "invalid": [
+      {
+        "id": "INV-01",
+        "description": "Un sensor falló y dejó la medida vacía (null).",
+        "payload": {"sepal_length": 5.1, "sepal_width": 3.5, "petal_length": 1.4, "petal_width": null},
+        "expected_errors": [
+          {"field": "petal_width", "check": "not_null"}
+        ]
+      },
+      {
+        "id": "INV-02",
+        "description": "Tipos incorrectos: la palabra \"cinco\", un número entre comillas y coma decimal.",
+        "payload": {"sepal_length": "cinco", "sepal_width": "3.5", "petal_length": "1,4", "petal_width": 0.2},
+        "expected_errors": [
+          {"field": "sepal_length", "check": "type"},
+          {"field": "sepal_width", "check": "type"},
+          {"field": "petal_length", "check": "type"}
+        ]
+      },
+      {
+        "id": "INV-03",
+        "description": "Rangos lógicos: medida negativa y medida digitada en milímetros.",
+        "payload": {"sepal_length": 5.8, "sepal_width": -3.0, "petal_length": 51.0, "petal_width": 1.9},
+        "expected_errors": [
+          {"field": "sepal_width", "check": "min"},
+          {"field": "petal_length", "check": "max"}
+        ]
+      },
+      {
+        "id": "INV-04",
+        "description": "Falta un campo obligatorio y llega un campo que no está en el contrato.",
+        "payload": {"sepal_length": 6.7, "sepal_width": 3.1, "petal_width": 2.4, "color": "morado"},
+        "expected_errors": [
+          {"field": "petal_length", "check": "required"},
+          {"field": "color", "check": "unexpected_field"}
+        ]
+      },
+      {
+        "id": "INV-05",
+        "description": "Cada valor está en su rango, pero la flor es imposible: el pétalo es más ancho que largo.",
+        "payload": {"sepal_length": 5.0, "sepal_width": 3.0, "petal_length": 1.2, "petal_width": 2.0},
+        "expected_errors": [
+          {"field": "petal_width", "check": "R01_ancho_petalo_vs_largo"}
+        ]
+      },
+      {
+        "id": "INV-06",
+        "description": "Formato de identificador incorrecto e intento de enviar la variable objetivo en inferencia.",
+        "payload": {"id_muestra": "flor-7", "sepal_length": 6.3, "sepal_width": 3.3, "petal_length": 6.0, "petal_width": 2.5, "species": 2},
+        "expected_errors": [
+          {"field": "id_muestra", "check": "pattern"},
+          {"field": "species", "check": "unexpected_field"}
+        ]
+      }
+    ]
+  }
+}

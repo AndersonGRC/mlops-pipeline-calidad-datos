@@ -1,0 +1,19 @@
+python -m src.romper_datos   (equivale a: make experimento)
+caso se espera detener en  se detuvo en  salida  resultado
+0    ninguna               ninguna       0       OK  | Datos originales de Iris, sin daño
+     motivo: pipeline EXITOSO
+1    validate              validate      1       OK  | Alguien escribió la palabra 'cinco' en lugar de un número
+     motivo: Puerta de calidad de datos NO superada: ['proporcion_invalidos']. El pipeline se detiene para no entrenar con datos defectuosos.
+2    validate              validate      1       OK  | Un sensor falló y dejó una celda vacía en petal_width
+     motivo: Puerta de calidad de datos NO superada: ['proporcion_invalidos']. El pipeline se detiene para no entrenar con datos defectuosos.
+3    validate              validate      1       OK  | Un registro se digitó en milímetros y no en centímetros
+     motivo: Puerta de calidad de datos NO superada: ['proporcion_invalidos']. El pipeline se detiene para no entrenar con datos defectuosos.
+4    validate              validate      1       OK  | Aparece una especie con código 3, que no existe
+     motivo: Puerta de calidad de datos NO superada: ['proporcion_invalidos']. El pipeline se detiene para no entrenar con datos defectuosos.
+5    validate              validate      1       OK  | La extracción olvidó traer todas las flores virginica
+     motivo: Puerta de calidad de datos NO superada: ['volumen_minimo', 'balance_clases']. El pipeline se detiene para no entrenar con datos defectuosos.
+6    evaluate              evaluate      1       OK  | El 40 % de las etiquetas quedó mal asignado
+     motivo: El modelo NO supera las puertas de calidad: ['accuracy', 'f1_macro', 'accuracy_vs_linea_base']. No se aprueba el modelo.
+7    train                 train         1       OK  | Las 30 flores de prueba también se copiaron en entrenamiento
+     motivo: Fuga de datos: 30 flores de test también están en train (p. ej. ['IRIS-008', 'IRIS-011', 'IRIS-015', 'IRIS-019', 'IRIS-021']). No se entrena para no r
+Detalle: reports/experimento/romper_datos.json | log: logs/experimento_romper_datos.log

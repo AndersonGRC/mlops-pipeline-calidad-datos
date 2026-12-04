@@ -1,9 +1,10 @@
 # =============================================================================
-#  Makefile: interfaz de un solo comando del pipeline MLOps
+#  Makefile: interfaz de un solo comando del pipeline MLOps (dataset Iris)
 #
 #  Comando principal:
-#      make all          ingesta -> contrato -> validación -> preparación ->
+#      make all          carga Iris -> contrato -> validación -> partición ->
 #                        entrenamiento -> evaluación -> inferencia -> pruebas
+#      make experimento  los 7 casos de "romper el pipeline" de la clase
 #
 #  Si el intérprete no se llama "python" (p. ej. un entorno virtual en Windows):
 #      make all PYTHON=.venv/Scripts/python.exe
@@ -20,7 +21,7 @@ MLFLOW_PORT ?= 5000
 
 .DEFAULT_GOAL := help
 .PHONY: help install all pipeline data contract validate prepare train evaluate \
-        predict test experimento mlflow-ui clean clean-all
+        predict test experimento romper mlflow-ui clean clean-all
 
 help: ## Muestra esta ayuda
 	@$(PYTHON) scripts/make_help.py Makefile
@@ -35,32 +36,36 @@ all: ## Ejecuta TODO el flujo con un solo comando (etapas + pruebas)
 pipeline: ## Ejecuta las etapas de datos y modelo, sin las pruebas
 	$(RUN) --until predict
 
-data: ## 1. Ingesta: extracto sintético del CRM -> data/raw/
+data: ## 1. Carga Iris con sklearn.load_iris() -> data/raw/iris.csv (src/prepare.py)
 	$(RUN) --stages data
 
 contract: ## 2. Verifica el Contrato de Datos con sus ejemplos válidos e inválidos
 	$(RUN) --stages contract
 
-validate: ## 3. Valida tipos, nulos, rangos y reglas; cuarentena y puerta de calidad
+validate: ## 3. Valida tipos, nulos, rangos y reglas contra data_contract.json (src/validate_data.py)
 	$(RUN) --stages validate
 
-prepare: ## 4. Partición estratificada train/test -> data/processed/
+prepare: ## 4. Partición 80/20 estratificada -> data/processed/train.csv y test.csv
 	$(RUN) --stages prepare
 
-train: ## 5. Entrena el modelo con validación cruzada y lo registra en MLflow
+train: ## 5. Entrena Random Forest con validación cruzada y lo registra en MLflow
 	$(RUN) --stages train
 
-evaluate: ## 6. Calcula las métricas en test y aplica las puertas de calidad
+evaluate: ## 6. Métricas en test; exige accuracy >= 0.80 y F1 macro >= 0.80
 	$(RUN) --stages evaluate
 
 predict: ## 7. Inferencia de prueba validada por el contrato
 	$(RUN) --stages predict
 
-test: ## 8. Ejecuta las pruebas automatizadas (pytest)
+test: ## 8. Ejecuta las pruebas automatizadas (pytest, incluye tests/test_model.py)
 	$(RUN) --stages test
 
-experimento: ## Inyecta 12 % de datos corruptos: la puerta de calidad DEBE detener el pipeline
-	-$(PYTHON) run_pipeline.py --config config/experimento_datos_corruptos.json --until train
+experimento: ## Rompe el pipeline a propósito con los 7 casos de la clase y muestra dónde se detiene
+	$(PYTHON) -m src.romper_datos
+
+CASO ?= 1
+romper: ## Ejecuta un solo caso de sabotaje: make romper CASO=3
+	$(PYTHON) -m src.romper_datos --caso $(CASO)
 
 mlflow-ui: ## Abre la interfaz de MLflow en http://127.0.0.1:5000
 	$(PYTHON) -m mlflow ui --backend-store-uri sqlite:///mlflow.db --port $(MLFLOW_PORT)

@@ -2,7 +2,7 @@
 
 Este módulo usa solo la biblioteca estándar de Python; no depende de pandas,
 Great Expectations ni Pydantic. Todas las reglas salen de
-``contracts/data_contract.json``, la única fuente de verdad: si cambia el
+``data_contract.json``, la única fuente de verdad: si cambia el
 contrato, cambia la validación sin tocar el código.
 
 Controles por registro:
@@ -13,16 +13,16 @@ Controles por registro:
                       acepta bool como entero ni NaN/inf como número
     min / max         rango lógico (inclusivo)
     allowed_values    dominio de las categorías
-    pattern           formato con expresión regular (p. ej. el ID)
-    R0x_*             reglas de negocio entre campos
+    pattern           formato con expresión regular (p. ej. id_muestra)
+    R0x_*             reglas de coherencia entre campos (p. ej. ancho <= largo del pétalo)
 
 Controles de conjunto (lote de entrenamiento):
     esquema de columnas, claves duplicadas, volumen mínimo, proporción de
     registros inválidos y balance de clases del objetivo.
 
 Uso:
-    python -m src.data_validation              # valida el CSV crudo (etapa validate)
-    python -m src.data_validation --contract   # verifica los ejemplos del contrato
+    python -m src.validate_data              # valida el CSV crudo (etapa validate)
+    python -m src.validate_data --contract   # verifica los ejemplos del contrato
 """
 from __future__ import annotations
 
@@ -569,24 +569,16 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
     _write_csv(valid_path, valid_rows, columns)
     _write_csv(quarantine_path, rejected_rows, header + ["linea_origen", "motivos_rechazo"])
 
-    # Comparar contra las anomalías inyectadas a propósito (verdad conocida).
-    anomaly_path = path_from_config(config, "injected_anomalies")
-    if anomaly_path.exists():
-        injected = read_json(anomaly_path)["anomalies"]
-        rejected_lines = {r["linea_origen"] for r in rejected_rows}
-        detected = sum(1 for a in injected if a["linea"] in rejected_lines)
-        recall = detected / len(injected) if injected else 1.0
-        min_recall = config["quality_gates"]["min_injected_anomaly_recall"]
-        result["dataset_checks"].append(_gate(
-            "deteccion_anomalias_inyectadas", recall >= min_recall,
-            f"{detected}/{len(injected)} anomalías inyectadas detectadas (recall={recall:.0%})"))
-        result["gate_passed"] = all(c["status"] == "PASS" for c in result["dataset_checks"])
-
     # ---- Log: qué validaciones pasaron y cuáles fallaron --------------------
     LOGGER.info("Controles por campo (contrato %s v%s):", contract["contract_name"], contract["version"])
     for fc in result["field_checks"]:
         log = LOGGER.info if fc["status"] == "PASS" else LOGGER.warning
         log("  [%s] %-24s %-36s fallas=%d", fc["status"], fc["field"], fc["check"], fc["failures"])
+    if result["sample_issues"]:
+        LOGGER.warning("Validación fallida: registros que NO cumplen el contrato (línea del CSV, columna, regla):")
+        for issue in result["sample_issues"][:20]:
+            LOGGER.warning("  línea %d | columna %-14s | %-26s | %s", issue["linea"], issue["field"],
+                           issue["check"], issue["message"])
     LOGGER.info("Puertas de calidad del conjunto:")
     for c in result["dataset_checks"]:
         log = LOGGER.info if c["status"] == "PASS" else LOGGER.error

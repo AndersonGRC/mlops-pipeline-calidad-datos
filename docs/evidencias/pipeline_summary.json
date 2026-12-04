@@ -1,80 +1,79 @@
 {
-  "finished_at": "2026-12-04T02:45:06+00:00",
+  "finished_at": "2026-12-04T03:18:18+00:00",
   "success": true,
-  "total_seconds": 16.84,
+  "total_seconds": 16.93,
   "stages": [
     {
       "stage": "data",
       "status": "OK",
-      "seconds": 0.04,
+      "seconds": 2.59,
       "detail": {
-        "filas": 2006,
-        "anomalias_inyectadas": 66
+        "filas": 150,
+        "fuente": "sklearn.datasets.load_iris"
       }
     },
     {
       "stage": "contract",
       "status": "OK",
-      "seconds": 0.01,
+      "seconds": 0.0,
       "detail": {
-        "ejemplos_verificados": 7,
+        "ejemplos_verificados": 9,
         "version_contrato": "1.0.0"
       }
     },
     {
       "stage": "validate",
       "status": "OK",
-      "seconds": 0.08,
+      "seconds": 0.01,
       "detail": {
-        "validos": 1940,
-        "cuarentena": 66,
-        "proporcion_invalidos": "3.29%"
+        "validos": 150,
+        "cuarentena": 0,
+        "proporcion_invalidos": "0.00%"
       }
     },
     {
       "stage": "prepare",
       "status": "OK",
-      "seconds": 2.46,
+      "seconds": 0.08,
       "detail": {
-        "train": 1552,
-        "test": 388
+        "train": 120,
+        "test": 30
       }
     },
     {
       "stage": "train",
       "status": "OK",
-      "seconds": 10.28,
+      "seconds": 9.77,
       "detail": {
-        "cv_roc_auc": 0.8178,
-        "cv_f1": 0.7077,
-        "mlflow_run_id": "fb4d457b763e4a02b0b94ae50d34f5f5"
+        "cv_accuracy": 0.95,
+        "cv_f1_macro": 0.9494,
+        "mlflow_run_id": "35cbc0c1882542e9bea9a576d85bf114"
       }
     },
     {
       "stage": "evaluate",
       "status": "OK",
-      "seconds": 0.19,
+      "seconds": 0.15,
       "detail": {
-        "roc_auc": 0.7668,
-        "f1": 0.6407,
-        "accuracy": 0.6907
+        "accuracy": 0.9,
+        "f1_macro": 0.8997
       }
     },
     {
       "stage": "predict",
       "status": "OK",
-      "seconds": 0.07,
+      "seconds": 0.05,
       "detail": {
-        "casos": 7,
-        "aceptados": 2
+        "casos": 9,
+        "aceptados": 3
       }
     },
     {
       "stage": "test",
       "status": "OK",
-      "seconds": 3.72,
+      "seconds": 4.26,
       "detail": {
-        "pytest": "83 passed in 2.79s"
+        "pytest": "94 passed in 3.20s"
       }
     }
   ],

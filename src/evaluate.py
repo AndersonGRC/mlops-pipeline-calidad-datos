@@ -1,4 +1,10 @@
-"""Etapa 'evaluate': métricas en el conjunto de prueba y puertas de calidad del modelo."""
+"""Etapa 'evaluate': métricas en el conjunto de prueba y puertas de calidad del modelo.
+
+"Validar no es probar": la validación (etapa validate) revisa los DATOS contra
+el contrato antes de entrenar; esta etapa prueba el MODELO entrenado contra
+umbrales de desempeño. Si no los alcanza, el pipeline se detiene y el modelo
+no se aprueba.
+"""
 from __future__ import annotations
 
 import logging
@@ -7,10 +13,10 @@ from typing import Any
 
 import joblib
 import pandas as pd
-from sklearn.metrics import (accuracy_score, average_precision_score, confusion_matrix, f1_score,
-                             precision_score, recall_score, roc_auc_score)
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score,
+                             recall_score)
 
-from src.data_validation import load_contract, primary_key
+from src.validate_data import load_contract, primary_key
 from src.features import to_model_frame
 from src.utils import (QualityGateError, load_config, path_from_config, read_json, rel,
                        require_inputs, setup_logging, utc_now, write_json)
@@ -18,17 +24,13 @@ from src.utils import (QualityGateError, load_config, path_from_config, read_jso
 LOGGER = logging.getLogger("pipeline.evaluate")
 
 
-def compute_metrics(y_true: pd.Series, proba, threshold: float) -> dict[str, Any]:
-    pred = (proba >= threshold).astype(int)
-    tn, fp, fn, tp = confusion_matrix(y_true, pred, labels=[0, 1]).ravel()
+def compute_metrics(y_true: pd.Series, y_pred, classes: list[int]) -> dict[str, Any]:
     return {
-        "accuracy": round(accuracy_score(y_true, pred), 4),
-        "precision": round(precision_score(y_true, pred, zero_division=0), 4),
-        "recall": round(recall_score(y_true, pred, zero_division=0), 4),
-        "f1": round(f1_score(y_true, pred, zero_division=0), 4),
-        "roc_auc": round(roc_auc_score(y_true, proba), 4),
-        "average_precision": round(average_precision_score(y_true, proba), 4),
-        "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
+        "accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+        "f1_macro": round(float(f1_score(y_true, y_pred, average="macro", zero_division=0)), 4),
+        "precision_macro": round(float(precision_score(y_true, y_pred, average="macro", zero_division=0)), 4),
+        "recall_macro": round(float(recall_score(y_true, y_pred, average="macro", zero_division=0)), 4),
+        "confusion_matrix": confusion_matrix(y_true, y_pred, labels=classes).tolist(),
     }
 
 
@@ -47,7 +49,8 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
     meta_path = path_from_config(config, "model_metadata")
     require_inputs(model_path, test_path, meta_path, hint="Ejecute primero: make train")
 
-    target = contract["training_data"]["target"]["name"]
+    target_spec = contract["training_data"]["target"]
+    target, classes = target_spec["name"], target_spec["allowed_values"]
     pk = primary_key(contract)
     model = joblib.load(model_path)
     metadata = read_json(meta_path)
@@ -55,33 +58,34 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
     train_df = pd.read_csv(train_path, dtype={pk: str})
     X_test, y_test = to_model_frame(test_df, contract), test_df[target].astype(int)
 
-    threshold = config["model"]["decision_threshold"]
-    metrics = compute_metrics(y_test, model.predict_proba(X_test)[:, 1], threshold)
+    metrics = compute_metrics(y_test, model.predict(X_test), classes)
     majority = int(train_df[target].mode()[0])
     baseline_acc = round(float((y_test == majority).mean()), 4)
+    train_acc = metadata.get("cv_metrics", {}).get("train_accuracy")
 
-    gates_cfg = config["quality_gates"]
-    # ROC-AUC >= 0.70 equivale a discriminación "aceptable" (Hosmer et al., 2013). La exactitud
-    # no se exige en valor absoluto porque depende del balance de clases: se compara contra la
-    # línea base de clase mayoritaria.
+    q = config["quality_gates"]
     gates = [
-        ("roc_auc", metrics["roc_auc"], ">=", gates_cfg["min_roc_auc"]),
-        ("f1", metrics["f1"], ">=", gates_cfg["min_f1"]),
-        ("accuracy_vs_linea_base", metrics["accuracy"], ">=",
-         round(baseline_acc + gates_cfg["min_accuracy_lift_over_baseline"], 4)),
+        ("accuracy", metrics["accuracy"], q["min_accuracy"]),
+        ("f1_macro", metrics["f1_macro"], q["min_f1_macro"]),
+        ("accuracy_vs_linea_base", metrics["accuracy"],
+         round(baseline_acc + q["min_accuracy_lift_over_baseline"], 4)),
     ]
-    gate_results = []
-    LOGGER.info("Métricas en test (n=%d, umbral=%.2f):", len(y_test), threshold)
-    for name in ("accuracy", "precision", "recall", "f1", "roc_auc", "average_precision"):
-        LOGGER.info("  %-18s = %.4f", name, metrics[name])
-    LOGGER.info("  matriz de confusión = %s", metrics["confusion_matrix"])
+    LOGGER.info("Métricas en test (n=%d flores nunca vistas en el entrenamiento):", len(y_test))
+    for name in ("accuracy", "f1_macro", "precision_macro", "recall_macro"):
+        LOGGER.info("  %-16s = %.4f", name, metrics[name])
+    LOGGER.info("  matriz de confusión (filas=real, columnas=predicho, orden %s) = %s",
+                classes, metrics["confusion_matrix"])
+    if train_acc is not None:
+        LOGGER.info("  accuracy train=%.4f vs test=%.4f (diferencia %.4f; una diferencia grande "
+                    "sugiere sobreajuste)", train_acc, metrics["accuracy"], train_acc - metrics["accuracy"])
     LOGGER.info("Puertas de calidad del modelo:")
-    for name, value, op, limit in gates:
-        passed = value >= limit if op == ">=" else value > limit
-        gate_results.append({"gate": name, "value": value, "operator": op, "threshold": limit,
+    gate_results = []
+    for name, value, limit in gates:
+        passed = value >= limit
+        gate_results.append({"gate": name, "value": value, "operator": ">=", "threshold": limit,
                              "status": "PASS" if passed else "FAIL"})
-        (LOGGER.info if passed else LOGGER.error)("  [%s] %-24s %.4f %s %.4f",
-                                                  "PASS" if passed else "FAIL", name, value, op, limit)
+        (LOGGER.info if passed else LOGGER.error)("  [%s] %-24s %.4f >= %.4f",
+                                                  "PASS" if passed else "FAIL", name, value, limit)
 
     report = {
         "generated_at": utc_now(),
@@ -89,12 +93,13 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
         "mlflow_run_id": metadata.get("mlflow_run_id"),
         "contract_version": contract["version"],
         "test_rows": len(y_test),
-        "decision_threshold": threshold,
+        "classes": {str(c): target_spec["labels"][str(c)] for c in classes},
         "metrics": metrics,
+        "train_accuracy": train_acc,
         "baseline": {"strategy": "clase mayoritaria del train", "majority_class": majority,
                      "accuracy": baseline_acc},
         "cv_metrics": metadata.get("cv_metrics", {}),
-        "feature_importances_top10": top_importances(model),
+        "feature_importances": top_importances(model),
         "quality_gates": gate_results,
         "gate_passed": all(g["status"] == "PASS" for g in gate_results),
     }
@@ -112,8 +117,9 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
 
     if not report["gate_passed"]:
         failed = [g["gate"] for g in gate_results if g["status"] == "FAIL"]
-        raise QualityGateError(f"El modelo NO supera las puertas de calidad: {failed}")
-    return {"roc_auc": metrics["roc_auc"], "f1": metrics["f1"], "accuracy": metrics["accuracy"]}
+        raise QualityGateError(f"El modelo NO supera las puertas de calidad: {failed}. "
+                               "No se aprueba el modelo.")
+    return {"accuracy": metrics["accuracy"], "f1_macro": metrics["f1_macro"]}
 
 
 if __name__ == "__main__":

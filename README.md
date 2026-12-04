@@ -1,4 +1,4 @@
-# Estandarización de pipelines y control de calidad de datos: predicción de conversión de oportunidades del CRM de CyberShop
+# Estandarización de pipelines y control de calidad de datos: pipeline reproducible para Iris
 
 ![CI](../../actions/workflows/pipeline.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
@@ -7,25 +7,18 @@
 **Autor:** Anderson Germán Roa Cabiativa
 **Programa:** Especialización en Ciencia de Datos, Universidad Santo Tomás
 **Curso:** Seminario de Grado II. Actividad 2.1, Semana 2: pipeline único y control de calidad básico
+**Docente:** Martha Susana Contreras
 **Versión del Contrato de Datos:** 1.0.0 · **Fecha:** 3 de diciembre de 2026
 
 ---
 
 ## Resumen
 
-Este repositorio implementa un **pipeline de aprendizaje automático reproducible de extremo a extremo que se ejecuta con un solo comando** (`make all`). Recorre ingesta, verificación del contrato, validación de calidad, partición, entrenamiento, evaluación, inferencia y pruebas.
+Un modelo que funciona en un *notebook* no es reproducible si sus pasos se ejecutan a mano, en cualquier orden y con datos que nadie revisa. Este repositorio implementa, para el dataset **Iris** (Fisher, 1936), un pipeline MLOps que se ejecuta **con un solo comando** (`make all` o `python run_pipeline.py`) y recorre ocho etapas: carga de los datos, verificación del contrato, validación, partición, entrenamiento, evaluación, inferencia y pruebas automatizadas.
 
-La calidad de los datos se controla con un **validador escrito solo con la biblioteca estándar de Python**. Ese validador obedece a un **Contrato de Datos en JSON** que define tipos, nulos, rangos lógicos, dominios, formatos y reglas de negocio, tanto para el entrenamiento como para la inferencia futura.
+La validación está escrita **solo con la biblioteca estándar de Python** y toma sus reglas de un **Contrato de Datos en JSON** (`data_contract.json`): tipos, nulos, rangos lógicos, dominio de la especie, formato del identificador y dos reglas de coherencia entre medidas. El pipeline sigue el principio de **fallar rápido**: si una etapa falla, se detiene y explica en el log qué fila, qué columna y qué regla no se cumplió.
 
-El caso de uso es el CRM de CyberShop, el proyecto de grado del autor: se estima la probabilidad de que una oportunidad comercial termine en venta. En la ejecución de referencia:
-
-- El validador detectó el **100 % de las 66 anomalías inyectadas** y las aisló en cuarentena.
-- El modelo (Random Forest) alcanzó **ROC-AUC = 0.767** y **F1 = 0.641** en el conjunto de prueba, frente a una exactitud de línea base de 0.590.
-- Las **83 pruebas automatizadas** pasaron.
-
-Un experimento controlado con 12 % de datos corruptos confirma que la puerta de calidad **detiene el pipeline antes de entrenar**.
-
-**Palabras clave:** MLOps, contrato de datos, calidad de datos, reproducibilidad, Makefile, MLflow.
+Con los datos originales, el Random Forest obtiene **accuracy = 0.90** y **F1 macro = 0.90** en 30 flores de prueba (validación cruzada: 0.95 ± 0.03) y supera el umbral de 0.80 visto en clase. El experimento **"romper el pipeline"** (`make experimento`) reproduce los 7 casos de sabotaje de la clase: los 8 escenarios (7 sabotajes + datos originales) se detienen exactamente en la etapa esperada, incluido el caso de fuga de datos, que el pipeline de la clase no detectaba. GitHub Actions repite todo en una máquina limpia en cada cambio.
 
 ---
 
@@ -39,7 +32,7 @@ Un experimento controlado con 12 % de datos corruptos confirma que la puerta de 
 6. [Discusión y limitaciones](#6-discusión-y-limitaciones)
 7. [Estructura del repositorio](#7-estructura-del-repositorio)
 8. [Lista de verificación de reproducibilidad](#8-lista-de-verificación-de-reproducibilidad)
-9. [Siglas](#9-siglas)
+9. [Declaración de uso de inteligencia artificial](#9-declaración-de-uso-de-inteligencia-artificial)
 10. [Referencias](#10-referencias)
 
 ---
@@ -49,192 +42,167 @@ Un experimento controlado con 12 % de datos corruptos confirma que la puerta de 
 ```bash
 git clone https://github.com/AndersonGRC/mlops-pipeline-calidad-datos.git
 cd mlops-pipeline-calidad-datos
-python -m venv .venv
-source .venv/bin/activate            # Windows (PowerShell): .venv\Scripts\Activate.ps1
-make install                         # dependencias con versiones fijadas
-make all                             # TODO el flujo con un solo comando
+python -m venv venv
+venv\Scripts\activate            # Windows (PowerShell). Linux/macOS: source venv/bin/activate
+pip install -r requirements.txt
+python run_pipeline.py           # o: make all
 ```
 
-Si no tiene `make`, el comando equivalente es `python run_pipeline.py`. Hace exactamente lo mismo, porque el Makefile delega en ese script.
+Al final debe aparecer `RESULTADO: EXITOSO` y `94 passed`. Para ver cómo se detiene con datos dañados: `python -m src.romper_datos` (o `make experimento`).
 
-Resultado esperado: el registro termina con `RESULTADO: EXITOSO` y el proceso devuelve código de salida 0.
+> En PowerShell, si la activación del entorno está bloqueada, ejecute primero `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
 ---
 
 ## 2. Introducción
 
-### 2.1 Contexto y problema
+### 2.1 Problema
 
-CyberShop es una plataforma SaaS de ventas y punto de venta para pymes colombianas que incluye un CRM. Cuando una oportunidad pasa más de 7 días sin movimiento, el CRM genera una alerta. Si se pierde, queda en estado *"No compró"*. El proyecto de grado busca anticipar qué oportunidades necesitan atención, y para eso hace falta un modelo de clasificación binaria.
-
-Un modelo así **solo es confiable si los datos que lo alimentan son confiables**. Sculley et al. (2015) muestran que, en los sistemas de ML en producción, la mayor parte de la deuda técnica no está en el modelo sino en las dependencias de datos, la configuración y el código que los rodea. Por eso esta semana el foco no es el algoritmo, sino tres prácticas de MLOps (Universidad Santo Tomás, 2026, §2.7):
-
-1. **Un solo punto de entrada** para todo el flujo, de modo que cualquier persona obtenga el mismo resultado con el mismo comando.
-2. **Validación de la calidad de los datos** antes de entrenar: tipos, nulos y rangos lógicos.
-3. **Un Contrato de Datos** explícito y versionado que sirva de acuerdo entre quien produce los datos y quien los consume, hoy en el entrenamiento y mañana en la API REST.
+Una comercializadora de flores necesita identificar la especie de cada flor que llega (setosa, versicolor o virginica) a partir de cuatro medidas en centímetros: largo y ancho del sépalo y del pétalo. En la Semana 1 se construyó un modelo de referencia; el riesgo ahora es operativo. Si los pasos se ejecutan a mano, alguien puede entrenar antes de validar, trabajar con otra versión de los datos o entrenar con un valor como `"cinco"` o una medida en milímetros sin darse cuenta.
 
 ### 2.2 Objetivos
 
-| # | Objetivo | Dónde se cumple |
-|---|----------|-----------------|
-| O1 | Automatizar entrenamiento y validación con **un solo comando** | [`Makefile`](Makefile), [`run_pipeline.py`](run_pipeline.py) |
-| O2 | Validar los datos **sin librerías externas**: tipos, nulos y rangos lógicos | [`src/data_validation.py`](src/data_validation.py) |
-| O3 | Definir un **Contrato de Datos** JSON con ejemplos válidos e inválidos | [`contracts/data_contract.json`](contracts/data_contract.json) |
-| O4 | Documentar el pipeline para que **un tercero lo reproduzca desde cero** | Este README, más la integración continua |
+| # | Objetivo de la actividad | Dónde se cumple |
+|---|---|---|
+| 1 | Automatizar entrenamiento y validación con **un solo comando** | `run_pipeline.py` y `Makefile` (`make all`) |
+| 2 | Validar **tipos, nulos y rangos lógicos sin librerías externas** | `src/validate_data.py` (solo biblioteca estándar; una prueba lo verifica) |
+| 3 | Definir un **Contrato de Datos JSON** con ejemplos **válidos e inválidos** | `data_contract.json`: 3 válidos y 6 inválidos, verificados en cada ejecución |
+| 4 | Documentar la reproducción desde cero para un tercero | Este README (§4) y el CI de GitHub Actions |
 
-### 2.3 Alcance
+### 2.3 Alineación con lo pedido en clase (Semana 4)
 
-Esta entrega cubre la Semana 2 del laboratorio del curso (MLOps Open Source - Santoto, 2026). Toma como base el *baseline* de la Semana 1 (scikit-learn, Random Forest y registro en MLflow con el experimento `Proyecto_Final_Grado`) y le agrega orquestación, contrato y control de calidad. El despliegue como API (FastAPI) y la contenerización (Docker) corresponden a las Semanas 3 y 4. El contrato ya está diseñado para servirles.
+| Archivo indicado en clase | Responsabilidad | En este repositorio |
+|---|---|---|
+| `run_pipeline.py` | Orquesta todo el flujo con un solo comando | `run_pipeline.py` (8 etapas, fail-fast) |
+| `src/prepare.py` | Carga Iris y genera `train.csv` y `test.csv` (80/20, estratificado) | `src/prepare.py` (`ingest` carga Iris; `run` hace la partición 80/20 estratificada) |
+| `src/validate_data.py` | Revisa los datos contra el contrato | `src/validate_data.py` |
+| `src/train.py` | Entrena Random Forest y registra el run en MLflow | `src/train.py` (experimento `Proyecto_Final_Grado`) |
+| `tests/test_model.py` | Verifica archivos, modelo y accuracy mínima | `tests/test_model.py` (accuracy ≥ 0.80) |
+| `data_contract.json` | Define cómo deben ser los datos | `data_contract.json` (raíz) |
+| `requirements.txt` · `README.md` | Permiten reproducir el entorno y el proceso | Ambos, con versiones exactas |
+| Archivo para "romper los datos" | Probar que el pipeline se detiene | `src/romper_datos.py` (7 casos de la clase) |
+
+Archivos adicionales: `src/evaluate.py` (métricas y umbrales), `src/predict.py` (inferencia protegida por el contrato), `src/features.py`, `src/utils.py`, `config/` y `Makefile`.
 
 ---
 
 ## 3. Métodos
 
-El trabajo sigue el ciclo CRISP-DM (Chapman et al., 2000): entendimiento del negocio (§2.1), entendimiento y preparación de los datos (§3.2–3.4), modelado (§3.5) y evaluación (§3.6). El despliegue se prepara con el contrato de inferencia.
-
 ### 3.1 Arquitectura del pipeline
-
-**Figura 1.** *Flujo del pipeline. Cada etapa es una función `run(config)`; el orquestador las ejecuta en orden y se detiene en el primer fallo (fail-fast).*
 
 ```mermaid
 flowchart LR
-    A[1. data<br/>ingesta] --> B[2. contract<br/>verifica contrato]
-    B --> C{3. validate<br/>puerta de calidad<br/>de datos}
-    C -- registros válidos --> D[4. prepare<br/>split estratificado]
-    C -- registros inválidos --> Q[(cuarentena<br/>+ motivo)]
-    C -- puerta NO superada --> X[[pipeline detenido<br/>exit 1]]
-    D --> E[5. train<br/>CV + MLflow]
-    E --> F{6. evaluate<br/>puerta de calidad<br/>del modelo}
-    F --> G[7. predict<br/>inferencia validada<br/>por contrato]
-    G --> H[8. test<br/>pytest]
-    K[/contracts/<br/>data_contract.json/] -.reglas.-> B & C & D & G
+    A[data<br/>load_iris] --> B[contract<br/>ejemplos JSON]
+    B --> C{validate<br/>¿cumple el contrato?}
+    C -- no --> X[DETENER<br/>log: fila, columna, regla]
+    C -- sí --> D[prepare<br/>80/20 estratificado<br/>sin fuga]
+    D --> E[train<br/>Random Forest + CV<br/>MLflow]
+    E --> F{evaluate<br/>accuracy ≥ 0.80?}
+    F -- no --> Y[DETENER<br/>modelo no aprobado]
+    F -- sí --> G[predict<br/>contrato en inferencia]
+    G --> H[test<br/>pytest]
 ```
 
-Decisiones de diseño:
+**Figura 1.** Flujo del pipeline. Cada etapa recibe la salida de la anterior; si una falla, las siguientes no se ejecutan (código de salida 1).
 
-- **Una sola fuente de verdad para el orden de las etapas.** `run_pipeline.py` define las etapas; el `Makefile` es una interfaz amigable que delega en él. Así, `make all` y `python run_pipeline.py` producen el mismo resultado en Linux, macOS y Windows, porque las recetas solo invocan Python y no dependen de comandos propios de cada shell.
-- **Configuración separada del código.** Rutas, semilla, hiperparámetros, umbrales de calidad y MLflow viven en [`config/pipeline_config.json`](config/pipeline_config.json).
-- **Fail-fast con códigos de salida:** 0 = éxito, 1 = una puerta de calidad no se superó, 2 = error de configuración o de entradas. Esto permite usar el pipeline en CI/CD.
-- **Trazabilidad:**
-  - Cada ejecución queda en `logs/pipeline.log`, con marca de tiempo, etapa, duración y el estado PASS/FAIL de cada validación.
-  - Cada etapa escribe un reporte JSON en `reports/`.
-  - Se calcula la huella SHA-256 de los datos y del contrato.
+**Tabla 1.** Etapas, archivos y salidas.
+
+| # | Etapa | Archivo | Qué hace | Salida |
+|---|---|---|---|---|
+| 1 | `data` | `src/prepare.py` (`ingest`) | Carga Iris con `sklearn.datasets.load_iris()` | `data/raw/iris.csv` |
+| 2 | `contract` | `src/validate_data.py` | Verifica que los 9 ejemplos del contrato se comporten como declaran | `reports/contract_check.json` |
+| 3 | `validate` | `src/validate_data.py` | Valida cada flor contra el contrato y aplica las puertas de calidad | `data/interim/`, `data/quarantine/`, `reports/validation_report.json` |
+| 4 | `prepare` | `src/prepare.py` (`run`) | Partición 80/20 estratificada (semilla 42) y control de fuga | `data/processed/train.csv`, `test.csv` |
+| 5 | `train` | `src/train.py` | Random Forest, validación cruzada de 5 pliegues, registro en MLflow | `models/model.pkl`, run de MLflow |
+| 6 | `evaluate` | `src/evaluate.py` | Métricas en test y umbrales de calidad del modelo | `reports/metrics.json` |
+| 7 | `predict` | `src/predict.py` | Inferencia con los ejemplos del contrato (válidos → 200, inválidos → 422) | `reports/prediction_example.json` |
+| 8 | `test` | `tests/` | 94 pruebas automatizadas (pytest) | salida en `logs/pipeline.log` |
+
+Códigos de salida del orquestador: `0` éxito, `1` puerta de calidad no superada, `2` error de configuración o de entrada.
 
 ### 3.2 Datos
 
-| Atributo | Descripción |
-|---|---|
-| **Fuente** | **Sintética**, generada con semilla fija por [`src/generate_data.py`](src/generate_data.py). Simula un extracto del CRM de CyberShop con el mismo esquema que tendría la consulta SQL a PostgreSQL en producción. |
-| **Justificación** | La Ley 1581 de 2012 (Habeas Data) y el principio de minimización de datos impiden publicar datos reales de clientes. Los datos sintéticos permiten además **inyectar anomalías conocidas** y medir qué porcentaje detecta el validador. |
-| **Tamaño** | 2006 filas: 2000 oportunidades más 6 duplicados inyectados; 10 columnas de entrada más el objetivo. |
-| **Anomalías inyectadas** | 3 % de los registros (60), de 14 tipos: nulos, tokens nulos (`NA`), texto en campos numéricos, decimales en enteros, booleanos inválidos, valores no finitos (`inf`), valores fuera de rango, categorías inexistentes, IDs mal formados, violaciones de las reglas R01 y R02 y un objetivo fuera de dominio. A esto se suman 6 claves duplicadas. Cada una queda registrada en `data/raw/anomalias_inyectadas.json`. |
-| **Variable objetivo** | `convirtio` (1 = venta, 0 = "No compró"). Tasa positiva ≈ 41 %. |
-| **Partición** | 80 % entrenamiento y 20 % prueba, **estratificada** por el objetivo, con semilla 42. Una prueba automatizada verifica que no haya IDs compartidos entre ambos conjuntos, es decir, que no haya fuga de datos. |
+**No se generan ni se inventan datos.** Se usa el dataset Iris de Fisher (1936), publicado en el UCI Machine Learning Repository, tal como lo incluye scikit-learn (`load_iris()`), el mismo de las Semanas 1 y 2 del portal del curso. La etapa `data` lo carga desde la librería, sin archivos manuales, y guarda la huella SHA-256 del CSV en el log.
 
-**Tabla 1.** *Variables del Contrato de Datos (versión 1.0.0).*
+**Tabla 2.** Variables (unidad: centímetros).
 
-| Variable | Rol | Tipo | Restricción | Unidad |
+| Columna | Origen en scikit-learn | Rol | Rango en Iris | Rango del contrato |
 |---|---|---|---|---|
-| `id_oportunidad` | identificador | string | patrón `^OP-[0-9]{6}$`, único | — |
-| `canal_origen` | variable | string | {chat_web, whatsapp, tienda_fisica, referido, redes_sociales} | — |
-| `tipo_cliente` | variable | string | {persona_natural, pyme, empresa} | — |
-| `valor_estimado_cop` | variable | number | [10 000, 200 000 000] | COP |
-| `dias_sin_movimiento` | variable | integer | [0, 365] | días |
-| `numero_interacciones` | variable | integer | [0, 200] | — |
-| `numero_cotizaciones` | variable | integer | [0, 50] | — |
-| `descuento_ofrecido_pct` | variable | number | [0, 60] | % |
-| `tiempo_respuesta_horas` | variable | number | [0, 720] | horas |
-| `es_cliente_recurrente` | variable | boolean | true / false | — |
-| `convirtio` | objetivo (solo entrenamiento) | integer | {0, 1} | — |
+| `id_muestra` | número de fila (IRIS-001 … IRIS-150) | identificador, no es variable del modelo | — | patrón `^IRIS-[0-9]{3}$` |
+| `sepal_length` | `sepal length (cm)` | entrada | 4.3 – 7.9 | 4.0 – 8.0 |
+| `sepal_width` | `sepal width (cm)` | entrada | 2.0 – 4.4 | 2.0 – 4.5 |
+| `petal_length` | `petal length (cm)` | entrada | 1.0 – 6.9 | 1.0 – 7.0 |
+| `petal_width` | `petal width (cm)` | entrada | 0.1 – 2.5 | 0.1 – 2.5 |
+| `species` | `target` | objetivo | 0, 1, 2 | 0 = setosa, 1 = versicolor, 2 = virginica |
 
-Ningún campo admite nulos. Hay dos reglas de negocio entre campos:
+150 flores, 50 por especie (clases balanceadas). El `id_muestra` permite señalar la fila exacta que falla y detectar fuga de datos entre train y test.
 
-- **R01:** `numero_cotizaciones ≤ numero_interacciones`.
-- **R02:** si `descuento_ofrecido_pct > 0`, entonces `numero_cotizaciones ≥ 1`.
+### 3.3 Contrato de Datos (`data_contract.json`)
 
-### 3.3 Contrato de Datos
+El contrato es el acuerdo entre quien produce los datos y el modelo: dice qué se acepta y qué pasa si no se cumple. Es la **única fuente de verdad**: el validador lee sus reglas del JSON, así que cambiar el contrato cambia la validación sin tocar el código. Contiene:
 
-[`contracts/data_contract.json`](contracts/data_contract.json) describe **exactamente qué espera el modelo**. Es la **única fuente de verdad**: el validador, el preprocesamiento (columnas y categorías del one-hot), la inferencia y las pruebas leen sus reglas de este archivo. Ningún módulo las repite en el código.
+- **Campos** con tipo, obligatoriedad, nulos permitidos, rango (`min`, `max`), unidad y ejemplo.
+- **Objetivo** `species` con dominio `[0, 1, 2]` y sus etiquetas.
+- **Reglas entre campos**: R01 (el ancho del pétalo no supera su largo) y R02 (el pétalo no es más largo que el sépalo). Las dos se cumplen en las 150 flores reales.
+- **Política de inferencia**: tipos estrictos (un número entre comillas se rechaza), campos desconocidos rechazados y rechazo atómico con HTTP 422, como el *endpoint* de la Semana 3.
+- **Ejemplos ejecutables** (Tabla 3), con versión SemVer `1.0.0`.
 
-| Sección | Contenido |
-|---|---|
-| `contract_name`, `version`, `versioning_policy` | Identificación y versionado semántico. MAJOR: se elimina un campo o se restringe un rango; MINOR: se agrega un campo opcional; PATCH: cambian descripciones. |
-| `model` | Modelo al que sirve: tarea, algoritmo, artefacto, experimento MLflow, objetivo y umbral. |
-| `inference` | Comportamiento en producción: JSON con **tipos estrictos y sin coerción**, campos desconocidos **rechazados** (minimización de datos), rechazo **atómico** con lista de errores (equivalente a HTTP 422) y lote de hasta 1000 registros. |
-| `training_data` | Formato CSV, clave primaria, tokens que cuentan como nulo, reglas de conversión desde texto y definición del objetivo. |
-| `fields` | Por cada campo: `type`, `required`, `nullable`, `min`/`max`, `allowed_values`, `pattern`, `unit`, `description` y `example`. |
-| `rules` | Reglas de negocio declarativas (`comparison`, `conditional`) que no usan `eval`. |
-| `output_schema` | Respuesta del servicio: probabilidad, predicción, etiqueta, umbral y versión del contrato. |
-| `examples` | **2 ejemplos válidos** (uno típico y uno en los límites inferiores) y **5 inválidos**, cada uno con sus `expected_errors`. |
+**Tabla 3.** Ejemplos del contrato (inspirados en las pruebas hechas en clase).
 
-**Tabla 2.** *Ejemplos inválidos del contrato y errores que el validador debe reportar.*
+| ID | Tipo | Entrada | Resultado esperado |
+|---|---|---|---|
+| VAL-01 | válido | flor versicolor típica (6.0, 2.9, 4.5, 1.5) | aceptado → versicolor |
+| VAL-02 | válido | todos los valores en el límite inferior + `id_muestra` | aceptado |
+| VAL-03 | válido | todos los valores en el límite superior (8.0, 4.5, 7.0, 2.5) | aceptado |
+| INV-01 | inválido | `petal_width: null` | `not_null` |
+| INV-02 | inválido | `"cinco"`, `"3.5"` entre comillas y `"1,4"` con coma decimal | 3 × `type` |
+| INV-03 | inválido | ancho del sépalo negativo y largo del pétalo en milímetros (51.0) | `min` y `max` |
+| INV-04 | inválido | falta `petal_length` y llega un campo extra `color` | `required` y `unexpected_field` |
+| INV-05 | inválido | pétalo más ancho que largo | `R01_ancho_petalo_vs_largo` |
+| INV-06 | inválido | `id_muestra` mal formado y se envía la especie en inferencia | `pattern` y `unexpected_field` |
 
-| ID | Caso | Errores esperados (campo:regla) |
+### 3.4 Validación de datos sin librerías externas (`src/validate_data.py`)
+
+El validador usa solo módulos de la biblioteca estándar (`csv`, `json`, `re`, `math`, `collections`). La prueba `test_validator_uses_only_standard_library` analiza sus `import` y falla si aparece una librería externa.
+
+**Tabla 4.** Controles.
+
+| Nivel | Control | Ejemplo detectado |
 |---|---|---|
-| INV-01 | Nulos y tipos | `valor_estimado_cop:not_null`, `dias_sin_movimiento:type` ("quince"), `numero_interacciones:type` (3.5), `es_cliente_recurrente:type` ("si") |
-| INV-02 | Rango, dominio y formato | `id_oportunidad:pattern`, `canal_origen:allowed_values`, `dias_sin_movimiento:min`, `descuento_ofrecido_pct:max` |
-| INV-03 | Regla R01 | `numero_cotizaciones:R01_cotizaciones_vs_interacciones` |
-| INV-04 | Regla R02 | `numero_cotizaciones:R02_descuento_requiere_cotizacion` |
-| INV-05 | Estructura | `tipo_cliente:required`, `correo_cliente:unexpected_field` (dato personal rechazado) |
+| Registro | **Tipo** (estricto, sin coerción) | `"cinco"`, `"5,1"`, `true`, `NaN`, `inf` en una medida |
+| Registro | **Nulos** (`""`, `NA`, `null`, `None`, `NaN`) | celda vacía en `petal_width` |
+| Registro | **Rango lógico** (`min`/`max` inclusivos) | 44.0 cm (medida en milímetros), −3.0 cm |
+| Registro | **Dominio** de la especie | `species = 3` |
+| Registro | Campos obligatorios / no declarados | falta una columna, llega `color` |
+| Registro | Formato y reglas entre campos | `id_muestra` mal escrito, pétalo más ancho que largo |
+| Conjunto | Esquema de columnas, volumen mínimo (120), duplicados (0 %), registros inválidos (0 %), balance de clases (≥ 20 % por especie) | falta toda una especie |
 
-Los ejemplos son **ejecutables**. La etapa `contract` y la prueba `test_each_contract_example_behaves_as_declared` comprueban que cada ejemplo válido pase sin errores y que cada inválido falle **exactamente** con los errores declarados. Si el contrato y el validador dejan de coincidir, el pipeline se detiene.
+La tolerancia a registros inválidos es **cero**: Iris es un conjunto de referencia curado, así que una sola flor que no cumpla el contrato detiene el pipeline. Las flores rechazadas quedan en `data/quarantine/iris_rechazados.csv` con su línea y su motivo, y el log muestra cada caso, por ejemplo:
 
-### 3.4 Validación de datos (sin librerías externas)
+```
+WARNING | Validación fallida: registros que NO cumplen el contrato (línea del CSV, columna, regla):
+WARNING |   línea 3 | columna sepal_length   | type    | se esperaba number, llegó str 'cinco'
+ERROR   |   [FAIL] proporcion_invalidos      0.67% inválidos (máximo 0%)
+ERROR   | Pipeline detenido (fail-fast). Revise logs/... y los reportes JSON.
+```
 
-[`src/data_validation.py`](src/data_validation.py) solo importa módulos de la biblioteca estándar (`csv`, `json`, `re`, `math`, `operator`, `collections`, `dataclasses`, `logging`). La prueba `test_validator_uses_only_standard_library` lo verifica analizando los `import` del archivo con el árbol de sintaxis (AST).
+**Validar no es probar.** La validación revisa los **datos** contra el contrato **antes** de entrenar; las pruebas (`evaluate` y `tests/`) revisan el **modelo** contra umbrales **después** de entrenar.
 
-**Tabla 3.** *Controles por registro.*
+### 3.5 Modelo
 
-| Control | Qué verifica | Detalle de robustez |
-|---|---|---|
-| `required` | El campo obligatorio está presente | — |
-| `unexpected_field` | No llegan campos fuera del contrato | Evita filtrar datos personales (minimización) |
-| `not_null` | Sin nulos | Detecta `None`, `NaN`, `""`, espacios, `NA`, `N/A`, `null` y `None` sin importar mayúsculas |
-| `type` | Tipo correcto | En CSV: entero `^[+-]?\d+$` (rechaza `"12.0"`); número finito (rechaza `nan`, `inf`, `1_000`, `3,5`); booleano `true/false/1/0`. En JSON: sin coerción; `True` no cuenta como entero y `"4"` no cuenta como número. |
-| `min` / `max` | Rango lógico | Inclusivo, con valores de negocio (descuento ≤ 60 %, respuesta ≤ 30 días) |
-| `allowed_values` | Dominio de las categorías | Sensible a mayúsculas: `"Pyme"` es inválido |
-| `pattern` | Formato | Usa `re.fullmatch`, que exige coincidencia completa y no parcial |
-| `R01`, `R02` | Coherencia entre campos | Solo se evalúan si los campos involucrados son válidos, para no generar errores en cascada |
-| `duplicate_key` | Clave primaria única | Conserva la primera aparición y envía las repetidas a cuarentena |
-
-**Tabla 4.** *Puertas de calidad del conjunto (configurables en `config/pipeline_config.json`).*
-
-| Puerta | Umbral | Por qué |
-|---|---|---|
-| `esquema_columnas` | sin columnas faltantes ni inesperadas | Detecta cambios de esquema en la fuente |
-| `volumen_minimo` | ≥ 500 registros válidos | Evita entrenar con extractos truncados |
-| `proporcion_invalidos` | ≤ 5 % | Si hay demasiados registros malos, el problema está en la fuente y no basta con filtrar |
-| `claves_duplicadas` | ≤ 1 % | Los duplicados sesgan el entrenamiento y pueden filtrarse entre train y test |
-| `balance_clases` | ≥ 10 % por clase | Evita modelos degenerados |
-| `deteccion_anomalias_inyectadas` | recall = 100 % | Prueba que el validador detecta todas las anomalías conocidas |
-
-Salidas de la etapa:
-
-- `data/interim/oportunidades_validas.csv`: datos ya tipados.
-- `data/quarantine/oportunidades_rechazadas.csv`: cada fila rechazada, con su `linea_origen` y sus `motivos_rechazo`.
-- `reports/validation_report.json`: resumen, puertas, controles por campo, conteos por tipo de error, nulos por campo y una muestra de errores.
-- En el log, una línea `[PASS]` o `[FAIL]` por cada control de cada campo.
-
-### 3.5 Preprocesamiento y modelado
-
-- **Preprocesamiento** ([`src/features.py`](src/features.py)): `ColumnTransformer` con `OneHotEncoder` cuyas **categorías vienen del contrato**, y paso directo (passthrough) para numéricos y booleanos (0/1). Se usa `handle_unknown="error"`: una categoría fuera del contrato es un error y no se ignora en silencio.
-- **Sin training-serving skew:** preprocesador y modelo forman un único `sklearn.Pipeline`, serializado en `models/model.pkl` y registrado en MLflow. La inferencia carga ese mismo objeto.
-- **Algoritmo:** `RandomForestClassifier`, el mismo del *baseline* de la Semana 1, con `n_estimators=200`, `max_depth=8`, `min_samples_leaf=5`, `class_weight="balanced"` y `random_state=42`.
+- **Partición:** 80/20 estratificada, semilla 42 (120 flores de entrenamiento y 30 de prueba, 40/10 por especie).
+- **Algoritmo:** `RandomForestClassifier(n_estimators=100, random_state=42)` dentro de un `sklearn.Pipeline`. El mismo objeto se usa para entrenar y para predecir, así que no hay *training-serving skew*.
 - **Validación cruzada:** `StratifiedKFold` de 5 pliegues sobre el conjunto de entrenamiento.
-- **MLflow:** experimento `Proyecto_Final_Grado`, con almacenamiento en `sqlite:///mlflow.db`. Se registran:
-  - parámetros e hiperparámetros;
-  - métricas de validación cruzada (media y desviación) y de prueba;
-  - etiquetas: versión del contrato, SHA-256 de los datos y versión de Python;
-  - artefactos: contrato, reporte de calidad y reporte de evaluación;
-  - el modelo, con firma (*signature*) y ejemplo de entrada, serializado con `skops`, un formato seguro.
-- **Entorno de referencia:** Python 3.12.14, scikit-learn 1.9.1, pandas 3.1.2, numpy 2.5.5, joblib 1.6.0 y MLflow 3.18.0, en Windows 11 x64 con CPU. No requiere GPU. El pipeline completo tarda unos 20 s.
+- **MLflow:** experimento `Proyecto_Final_Grado`, run `iris-random-forest`. Registra parámetros, métricas de CV, de entrenamiento y de prueba, el contrato, el reporte de calidad y el modelo `iris_model`.
+- **Control de fuga de datos:** antes de entrenar se verifica que ningún `id_muestra` de test esté en train.
 
-### 3.6 Evaluación
+### 3.6 Umbrales de calidad del modelo
 
-- **Métricas:** exactitud, precisión, exhaustividad (*recall*), F1, ROC-AUC, precisión promedio y matriz de confusión, todas sobre el 20 % de prueba que no se usó para entrenar.
-- **Línea base:** predecir siempre la clase mayoritaria del entrenamiento.
-- **Puertas de calidad del modelo:** ROC-AUC ≥ 0.70, que corresponde a discriminación "aceptable" según Hosmer et al. (2013); F1 ≥ 0.60; exactitud ≥ línea base + 5 puntos porcentuales. No se exige una exactitud absoluta porque esa métrica depende del balance de clases.
-- **Inferencia:** la etapa `predict` envía al modelo los 7 ejemplos del contrato. Los 2 válidos deben ser aceptados y los 5 inválidos deben ser rechazados con HTTP 422.
+| Umbral | Valor | Origen |
+|---|---|---|
+| accuracy en test | ≥ 0.80 | umbral usado en la clase (`test_model.py`) |
+| F1 macro en test | ≥ 0.80 | complementa la accuracy en las 3 clases |
+| accuracy sobre la línea base (clase mayoritaria) | ≥ +0.20 | el modelo debe ser mejor que adivinar |
 
 ---
 
@@ -244,37 +212,35 @@ Salidas de la etapa:
 
 | Requisito | Versión probada | Verificación |
 |---|---|---|
-| Python | 3.12 (3.10 o superior) | `python --version` |
-| GNU Make (opcional) | 4.x | `make --version`. En Windows: `winget install ezwinports.make` |
+| Python | 3.12 (se recomienda no usar la versión más reciente) | `python --version` |
 | Git | 2.x | `git --version` |
+| GNU Make (opcional) | 4.x | `make --version`. En Windows: `winget install ezwinports.make` |
 
 ### 4.2 Instalación
 
 ```bash
 git clone https://github.com/AndersonGRC/mlops-pipeline-calidad-datos.git
 cd mlops-pipeline-calidad-datos
-python -m venv .venv
+python -m venv venv
 ```
 
-Active el entorno según su sistema:
-
-| Sistema | Comando |
+| Sistema | Activar el entorno |
 |---|---|
-| Linux / macOS | `source .venv/bin/activate` |
-| Windows PowerShell | `.venv\Scripts\Activate.ps1` |
-| Windows Git Bash | `source .venv/Scripts/activate` |
+| Windows PowerShell | `venv\Scripts\activate` (si está bloqueado: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`) |
+| Windows Git Bash | `source venv/Scripts/activate` |
+| Linux / macOS | `source venv/bin/activate` |
 
 ```bash
-make install          # o bien: python -m pip install -r requirements.txt
+pip install -r requirements.txt      # o: make install
 ```
 
 ### 4.3 Ejecutar todo con un solo comando
 
 ```bash
-make all              # o bien: python run_pipeline.py
+python run_pipeline.py               # o: make all
 ```
 
-Si su intérprete no se llama `python`, indíquelo explícitamente: `make all PYTHON=.venv/Scripts/python.exe` (Windows) o `make all PYTHON=python3`.
+Si el intérprete no se llama `python`: `make all PYTHON=venv/Scripts/python.exe`.
 
 ### 4.4 Comandos disponibles (`make help`)
 
@@ -282,184 +248,133 @@ Si su intérprete no se llama `python`, indíquelo explícitamente: `make all PY
 |---|---|---|
 | `make all` | Flujo completo: 8 etapas | `python run_pipeline.py` |
 | `make pipeline` | Etapas 1–7, sin pruebas | `python run_pipeline.py --until predict` |
-| `make data` | Ingesta | `python run_pipeline.py --stages data` |
-| `make contract` | Verifica el contrato con sus ejemplos | `python run_pipeline.py --stages contract` |
-| `make validate` | Validación y puerta de calidad | `python run_pipeline.py --stages validate` |
-| `make prepare` | Partición estratificada | `python run_pipeline.py --stages prepare` |
-| `make train` | Entrenamiento, validación cruzada y MLflow | `python run_pipeline.py --stages train` |
-| `make evaluate` | Métricas y puertas del modelo | `python run_pipeline.py --stages evaluate` |
-| `make predict` | Inferencia de prueba | `python run_pipeline.py --stages predict` |
+| `make data` · `make validate` · `make prepare` · `make train` · `make evaluate` · `make predict` | Una etapa | `python run_pipeline.py --stages <etapa>` |
 | `make test` | Pruebas (pytest) | `python -m pytest -q` |
-| `make experimento` | Ejecuta con 12 % de datos corruptos (debe fallar) | `python run_pipeline.py --config config/experimento_datos_corruptos.json --until train` |
+| `make experimento` | Los 7 casos de "romper el pipeline" | `python -m src.romper_datos` |
+| `make romper CASO=3` | Un solo caso de sabotaje | `python -m src.romper_datos --caso 3` |
 | `make mlflow-ui` | Interfaz de MLflow | `python -m mlflow ui --backend-store-uri sqlite:///mlflow.db` |
 | `make clean` / `make clean-all` | Borra artefactos (y el historial de MLflow) | `python run_pipeline.py --clean [--include-mlflow]` |
 
 ### 4.5 Ver los resultados en MLflow
 
 ```bash
-make mlflow-ui        # abra http://127.0.0.1:5000 → experimento "Proyecto_Final_Grado"
+make mlflow-ui        # abra http://127.0.0.1:5000 → Experiments → "Proyecto_Final_Grado"
 ```
-
-Cada ejecución aparece como un *run* llamado `crm-conversion-random-forest`, con sus parámetros, métricas `cv_*` y `test_*`, la etiqueta `quality_gate` y los artefactos `contrato/`, `calidad_datos/`, `evaluacion/` y `crm_conversion_model/`.
 
 ### 4.6 Usar el modelo con el contrato
 
 ```bash
-python -m src.predict --example VAL-01         # aceptado  → código de salida 0
-python -m src.predict --example INV-03         # rechazado → código de salida 2 (HTTP 422)
-python -m src.predict --input mi_solicitud.json
+python -m src.predict --example VAL-01     # aceptado: {"especie": "versicolor", ...}
+python -m src.predict --example INV-02     # rechazado: HTTP 422 con la lista de errores
+python -m src.predict --input mi_flor.json # {"sepal_length": 5.1, "sepal_width": 3.5, "petal_length": 1.4, "petal_width": 0.2}
 ```
 
-El archivo de entrada puede contener un objeto, una lista o `{"records": [...]}`. Respuesta para `VAL-01`:
+Código de salida: `0` si la solicitud se acepta y `2` si se rechaza.
 
-```json
-{
-  "status": "accepted",
-  "http_status": 200,
-  "version_contrato": "1.0.0",
-  "predicciones": [{"id_oportunidad": "OP-004217", "probabilidad_conversion": 0.8153,
-                    "prediccion": 1, "etiqueta": "convierte", "umbral_decision": 0.5,
-                    "version_contrato": "1.0.0"}]
-}
+### 4.7 Romper el pipeline a propósito
+
+```bash
+python -m src.romper_datos           # los 7 casos (o: make experimento)
+python -m src.romper_datos --caso 1  # uno solo   (o: make romper CASO=1)
 ```
 
-### 4.7 Experimentar con datos de mala calidad
-
-Pruebe cualquiera de estos cambios y luego ejecute `make all` para ver cómo reacciona el pipeline:
-
-- **Más datos corruptos:** en `config/pipeline_config.json`, suba `data_generation.anomaly_rate`, por ejemplo a `0.12`. La puerta `proporcion_invalidos` falla y el pipeline se detiene **antes de entrenar**. `make experimento` lo hace sin tocar sus artefactos.
-- **Contrato más estricto:** en `contracts/data_contract.json`, baje `max` de `dias_sin_movimiento` a `30`. Unos 119 registros adicionales (≈ 6 %) pasan a cuarentena por `dias_sin_movimiento:max`, la proporción de inválidos supera el 5 % y el pipeline se detiene en `validate`. Así se ve que un cambio del contrato que restringe el dominio es *breaking* y exige subir la versión MAJOR.
-- **Contrato incoherente con sus ejemplos:** cambie un valor de `expected_errors`. La etapa `contract` falla, porque el contrato y el validador ya no coinciden.
+Cada caso daña una **copia aislada** de Iris (`config/experimento_romper_datos.json`: rutas bajo `data/experimento/` y sin MLflow) y ejecuta el pipeline real. Los datos principales no se tocan.
 
 ### 4.8 Integración continua
 
-[`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml) ejecuta `make install` y `make all` en una máquina Ubuntu limpia en cada *push*, y publica los logs y reportes como artefactos. Si el *badge* está en verde, el pipeline se reproduce desde cero en una máquina distinta a la del autor.
+`.github/workflows/pipeline.yml` ejecuta `make install`, `make all` y `make experimento` en Ubuntu con Python 3.12 en cada *push*, y publica los logs y reportes como artefacto.
 
 ---
 
 ## 5. Resultados
 
-Los resultados corresponden a la ejecución de referencia: `make clean-all && make all`, semilla 42. Las evidencias completas están en [`docs/evidencias/`](docs/evidencias/): `pipeline.log`, reportes JSON y CSV de cuarentena.
+Ejecución de referencia: Python 3.12, scikit-learn 1.9.1, semilla 42. Los resultados son deterministas. Los logs y reportes completos están en [`docs/evidencias/`](docs/evidencias/).
 
 ### 5.1 Calidad de datos
 
-**Tabla 5.** *Resultado de la validación del extracto crudo.*
-
-| Indicador | Valor |
-|---|---|
-| Registros leídos | 2006 |
-| Registros válidos | 1940 (96.71 %) |
-| Registros en cuarentena | 66 (3.29 %; máximo permitido 5 %) |
-| Anomalías inyectadas detectadas | **66 / 66 (recall = 100 %)** |
-| Errores por tipo | `type` 18 · `not_null` 10 · `min` 8 · `allowed_values` 8 · `duplicate_key` 6 · `max` 4 · `pattern` 4 · `R01` 4 · `R02` 4 |
-| Distribución del objetivo (válidos) | 0 = 1146 (59.1 %) · 1 = 794 (40.9 %) |
-| Puertas del conjunto | 6 / 6 PASS |
-
-Extracto del log, que muestra qué validaciones pasaron y cuáles fallaron:
-
-```text
-INFO    | pipeline.validation | [PASS] id_oportunidad   required        fallas=0
-WARNING | pipeline.validation | [FAIL] id_oportunidad   pattern         fallas=4
-WARNING | pipeline.validation | [FAIL] id_oportunidad   duplicate_key   fallas=6
-WARNING | pipeline.validation | [FAIL] valor_estimado_cop not_null      fallas=5
-WARNING | pipeline.validation | [FAIL] *  R01_cotizaciones_vs_interacciones fallas=4
-INFO    | pipeline.validation | [PASS] proporcion_invalidos  3.29% inválidos (máximo 5%)
-INFO    | pipeline.validation | [PASS] deteccion_anomalias_inyectadas 66/66 (recall=100%)
-```
+Las 150 flores cumplen el contrato: 0 en cuarentena, 0 duplicados y 33.3 % por especie. Los 9 ejemplos del contrato se comportan como declaran.
 
 ### 5.2 Desempeño del modelo
 
-**Tabla 6.** *Métricas del Random Forest: validación cruzada (5 pliegues, train) y conjunto de prueba (n = 388).*
+**Tabla 5.** Métricas.
 
-| Métrica | CV (media ± d.e.) | Prueba | Puerta |
+| Métrica | Validación cruzada (5 pliegues) | Prueba (30 flores) | Umbral |
 |---|---|---|---|
-| ROC-AUC | 0.818 ± 0.017 | **0.767** | ≥ 0.70 ✅ |
-| F1 | 0.708 ± 0.022 | **0.641** | ≥ 0.60 ✅ |
-| Precisión | 0.673 ± 0.032 | 0.611 | — |
-| Exhaustividad (*recall*) | 0.747 ± 0.020 | 0.673 | — |
-| Exactitud | 0.747 ± 0.023 | 0.691 | ≥ 0.640 (línea base 0.590 + 0.05) ✅ |
-| Precisión promedio | — | 0.719 | — |
+| Accuracy | 0.950 ± 0.035 | **0.900** | ≥ 0.80 ✔ |
+| F1 macro | 0.949 ± 0.036 | **0.900** | ≥ 0.80 ✔ |
+| Precisión macro | 0.959 ± 0.028 | 0.902 | — |
+| Recall macro | 0.950 ± 0.035 | 0.900 | — |
+| Línea base (clase mayoritaria) | — | 0.333 | modelo ≥ 0.533 ✔ |
 
-Matriz de confusión en prueba: VN = 161, FP = 68, FN = 52, VP = 107.
+**Tabla 6.** Matriz de confusión en prueba (filas = especie real, columnas = predicha).
 
-**Tabla 7.** *Variables más importantes (importancia por reducción de impureza).*
+| | setosa | versicolor | virginica |
+|---|---|---|---|
+| **setosa** | 10 | 0 | 0 |
+| **versicolor** | 0 | 9 | 1 |
+| **virginica** | 0 | 2 | 8 |
 
-| # | Variable | Importancia |
-|---|---|---|
-| 1 | `dias_sin_movimiento` | 0.279 |
-| 2 | `numero_cotizaciones` | 0.159 |
-| 3 | `numero_interacciones` | 0.134 |
-| 4 | `tiempo_respuesta_horas` | 0.115 |
-| 5 | `descuento_ofrecido_pct` | 0.097 |
+Importancia de variables: `petal_width` 0.437, `petal_length` 0.432, `sepal_length` 0.116, `sepal_width` 0.015.
 
-### 5.3 Inferencia y robustez del pipeline
+### 5.3 Romper el pipeline: dónde se detiene
 
-- **Contrato:** los 7 ejemplos se comportan como se declaró. VAL-01 → P = 0.815 (convierte); VAL-02 → P = 0.403 (no convierte); INV-01 a INV-05 → rechazados con 4, 4, 1, 1 y 2 errores respectivamente.
-- **Pruebas:** 83 pruebas aprobadas entre unitarias, de contrato y de artefactos.
-- **Experimento con 12 % de datos corruptos** (`make experimento`): el validador detectó 246 de 246 anomalías, pero la proporción de inválidos (12.26 %) superó el máximo del 5 %. El pipeline se **detuvo en `validate`**, no ejecutó `prepare` ni `train` y devolvió código de salida 1. Ver [`docs/evidencias/experimento_datos_corruptos.log`](docs/evidencias/experimento_datos_corruptos.log).
+**Tabla 7.** Resultado de `make experimento` (salida completa en `docs/evidencias/make_experimento_salida.txt`).
+
+| Caso | Sabotaje (clase de la Semana 4) | Se detiene en | Motivo registrado |
+|---|---|---|---|
+| 0 | Datos originales | — (EXITOSO) | — |
+| 1 | La palabra "cinco" en lugar de un número | `validate` | línea 3, `sepal_length`: `type` |
+| 2 | Celda vacía en `petal_width` | `validate` | línea 8, `petal_width`: `not_null` |
+| 3 | Registro digitado en milímetros | `validate` | línea 10: `max` en las 4 medidas |
+| 4 | Especie con código 3 | `validate` | línea 22, `species`: `allowed_values` |
+| 5 | Faltan todas las virginica | `validate` | `volumen_minimo` y `balance_clases` |
+| 6 | 40 % de etiquetas mal asignadas | `evaluate` | accuracy 0.40 < 0.80: el modelo no se aprueba |
+| 7 | Las 30 flores de prueba copiadas en entrenamiento | `train` | "Fuga de datos: 30 flores de test también están en train" |
 
 ---
 
 ## 6. Discusión y limitaciones
 
-**Interpretación.**
-
-- El control de calidad cumplió su función principal: **ningún registro defectuoso llegó al modelo**, y cada rechazo quedó trazado con su línea y su motivo.
-- La importancia de `dias_sin_movimiento` coincide con la regla de negocio del CRM, que alerta a los 7 días sin movimiento. Esto sugiere que el modelo capturó una señal con sentido comercial.
-- La diferencia entre la validación cruzada (AUC 0.818) y la prueba (AUC 0.767) indica que una sola partición de 388 registros tiene variabilidad. Por eso se reportan ambas cifras y las puertas se fijan en la cota más conservadora.
-
-**Limitaciones.**
-
-1. **Datos sintéticos.** Las relaciones entre variables vienen de un proceso generador definido por el autor, así que las métricas no deben extrapolarse al negocio real. El siguiente paso es conectar la etapa `data` a un extracto anonimizado de PostgreSQL que respete el mismo contrato.
-2. **Detección de deriva.** El validador revisa la calidad registro por registro, pero no compara distribuciones contra el entrenamiento: no detecta *data drift* ni *concept drift*. Eso corresponde al monitoreo de la Semana 4.
-3. **Umbral de decisión fijo** en 0.5. Calibrarlo según el costo de negocio de los FP y los FN queda como trabajo futuro.
-4. **Equidad.** No se evaluó sesgo por segmento (`tipo_cliente`, `canal_origen`).
-
-**Ética y privacidad.**
-
-- El repositorio no contiene datos personales.
-- El contrato rechaza campos no declarados, como `correo_cliente` en INV-05, lo que aplica la minimización de datos de la Ley 1581 de 2012.
-- Se desactivó la telemetría de MLflow (`MLFLOW_DISABLE_TELEMETRY`).
-- El modelo se serializa con `skops`, un formato que solo carga los tipos declarados como confiables, en lugar de *pickle* sin restricciones.
-
-**Trabajo futuro.**
-
-- **Semana 3:** exponer `src.predict.predict` como `POST /predict` con FastAPI. El contrato se traduce de forma directa a un modelo Pydantic, y su `output_schema` define la respuesta.
-- **Semana 4:** empaquetar con Docker y agregar monitoreo de deriva.
+- **Fallar rápido.** Los casos 1 a 5 se detienen antes de entrenar, así que el modelo nunca aprende de datos defectuosos. En la clase, el caso 5 pasaba la validación porque el contrato no exige que estén todas las clases; aquí lo detiene la puerta de conjunto `balance_clases`, que actúa antes que la prueba de accuracy.
+- **Caso 7.** En la clase, la fuga de datos no rompía el pipeline y producía una accuracy engañosa del 100 %. Siguiendo la sugerencia de automatizar su detección, aquí la etapa `train` compara los `id_muestra` de train y test y se detiene si se repiten.
+- **Sobreajuste.** La accuracy de entrenamiento es 1.00 y la de prueba 0.90. Ambas se reportan en el log y en MLflow para vigilar la diferencia. Con 30 flores de prueba, una flor equivale a 3.3 puntos de accuracy, por eso también se reporta la validación cruzada.
+- **Limitaciones.** Iris es pequeño y académico, así que sus métricas no representan un problema de producción. El validador revisa la calidad registro por registro y no detecta deriva de datos (*data drift*); eso corresponde al monitoreo de la Semana 4. Los rangos del contrato vienen de los valores observados en Iris; flores reales fuera de ese rango se rechazarían y requerirían revisar el contrato.
+- **Trabajo futuro.** Semana 3: exponer `src.predict.predict` como `POST /predict` con FastAPI, traduciendo el contrato a un modelo Pydantic.
 
 ---
 
 ## 7. Estructura del repositorio
 
-```text
-mlops-pipeline-calidad-datos/
-├── Makefile                      # interfaz de un solo comando (make all)
-├── run_pipeline.py               # orquestador multiplataforma: etapas, logs, fail-fast, resumen
-├── requirements.txt              # dependencias con versiones fijadas
+```
+.
+├── run_pipeline.py            # orquestador: un solo comando, 8 etapas, fail-fast
+├── data_contract.json         # Contrato de Datos oficial (reglas + ejemplos válidos e inválidos)
+├── Makefile                   # make all, make experimento, make help ...
+├── requirements.txt           # dependencias con versiones exactas
+├── README.md
 ├── config/
-│   ├── pipeline_config.json      # rutas, semilla, hiperparámetros, umbrales, MLflow
-│   └── experimento_datos_corruptos.json
-├── contracts/
-│   └── data_contract.json        # Contrato de Datos v1.0.0 (fuente única de verdad)
+│   ├── pipeline_config.json             # rutas, semilla, partición, hiperparámetros, umbrales
+│   └── experimento_romper_datos.json    # copia aislada para romper el pipeline
 ├── src/
-│   ├── data_validation.py        # validador (solo biblioteca estándar)
-│   ├── generate_data.py          # ingesta: datos sintéticos con anomalías inyectadas
-│   ├── prepare.py                # partición estratificada
-│   ├── features.py               # preprocesamiento compartido entre train e inferencia
-│   ├── train.py                  # entrenamiento, validación cruzada y MLflow
-│   ├── evaluate.py               # métricas y puertas de calidad del modelo
-│   ├── predict.py                # inferencia protegida por el contrato (CLI)
-│   └── utils.py                  # configuración, logging y hashing
+│   ├── prepare.py             # carga Iris (load_iris) y genera train.csv y test.csv (80/20)
+│   ├── validate_data.py       # validación contra el contrato, solo biblioteca estándar
+│   ├── train.py               # Random Forest + validación cruzada + MLflow
+│   ├── evaluate.py            # métricas en test y umbrales del modelo
+│   ├── predict.py             # inferencia protegida por el contrato (200 / 422)
+│   ├── romper_datos.py        # 7 casos de sabotaje de la clase
+│   ├── features.py            # selección y tipado de variables según el contrato
+│   └── utils.py               # configuración, logging, rutas, hashes
 ├── tests/
-│   ├── test_data_validation.py   # pruebas unitarias del validador
-│   ├── test_contract.py          # pruebas de contrato (ejemplos, esquema, determinismo)
-│   └── test_model.py             # artefactos, fuga de datos, puertas, inferencia
-├── scripts/make_help.py          # `make help` multiplataforma
-├── docs/evidencias/              # log y reportes de la ejecución de referencia
-└── .github/workflows/pipeline.yml  # CI: make all en una máquina limpia
+│   ├── test_model.py          # archivos, modelo y accuracy mínima (≥ 0.80)
+│   ├── test_validate_data.py  # pruebas unitarias del validador
+│   ├── test_contract.py       # contrato ↔ validador ↔ datos de Iris
+│   └── test_romper_datos.py   # cada sabotaje se detiene donde debe
+├── docs/evidencias/           # logs y reportes de la ejecución de referencia
+├── scripts/make_help.py
+└── .github/workflows/pipeline.yml
 ```
 
-Los directorios generados (`data/`, `models/`, `reports/`, `logs/`, `mlruns/` y `mlflow.db`) se excluyen del control de versiones. Todos se reproducen con `make all`.
+Generados al ejecutar (ignorados por Git): `data/`, `models/`, `reports/`, `logs/`, `mlruns/`, `mlflow.db`.
 
 ---
 
@@ -467,32 +382,20 @@ Los directorios generados (`data/`, `models/`, `reports/`, `logs/`, `mlruns/` y 
 
 Adaptada de Pineau et al. (2021):
 
-- [x] Descripción del modelo, del algoritmo y de sus hiperparámetros (§3.5).
-- [x] Descripción completa de los datos: fuente, variables, tamaño, partición y preprocesamiento (§3.2, Tabla 1).
-- [x] Datos disponibles: se regeneran de forma determinista con semilla 42.
-- [x] Código de entrenamiento y de evaluación, con un único comando de ejecución (§4.3).
-- [x] Dependencias con versiones exactas (`requirements.txt`) y entorno de referencia (§3.5).
-- [x] Semillas fijas en la generación, la partición, la validación cruzada y el modelo.
-- [x] Métricas definidas, con media y desviación en validación cruzada (Tabla 6).
-- [x] Experimentos registrados en MLflow, con trazabilidad de datos (SHA-256) y versión del contrato.
+- [x] Descripción del problema, el algoritmo y sus hiperparámetros (§2, §3.5).
+- [x] Datos públicos con fuente citada y carga automática (§3.2).
+- [x] Código de preparación, validación, entrenamiento y evaluación con un único comando (§4.3).
+- [x] Dependencias con versiones exactas (`requirements.txt`).
+- [x] Semillas fijas en la partición, la validación cruzada y el modelo.
+- [x] Métricas definidas, con media y desviación en validación cruzada (Tabla 5).
+- [x] Experimentos registrados en MLflow, con huella SHA-256 de los datos y versión del contrato.
 - [x] Reproducción verificada en una máquina limpia mediante CI.
 
 ---
 
-## 9. Siglas
+## 9. Declaración de uso de inteligencia artificial
 
-| Sigla | Significado |
-|---|---|
-| AUC / ROC | Área bajo la curva característica operativa del receptor |
-| CI/CD | Integración continua / despliegue continuo |
-| CRISP-DM | *Cross-Industry Standard Process for Data Mining* |
-| CRM | Gestión de relaciones con clientes (*Customer Relationship Management*) |
-| CV | Validación cruzada (*cross-validation*) |
-| FP / FN / VP / VN | Falsos positivos / falsos negativos / verdaderos positivos / verdaderos negativos |
-| JSON / CSV | Formatos de intercambio de datos |
-| MLOps | Operaciones de aprendizaje automático (*Machine Learning Operations*) |
-| SemVer | Versionado semántico (MAJOR.MINOR.PATCH) |
-| SHA-256 | Función hash criptográfica usada como huella de los datos |
+Por transparencia, como se indicó en clase: en este trabajo se usó un asistente de inteligencia artificial (Claude, de Anthropic) como apoyo para escribir y refactorizar el código, redactar este README y el documento de entrega, y contrastar el entregable con las sesiones del curso. El autor ejecutó el pipeline, revisó los resultados y es responsable del contenido entregado.
 
 ---
 
@@ -504,9 +407,11 @@ Camp BI. (2025, 19 de septiembre). *La mejor forma de crear pipelines de datos e
 
 Chapman, P., Clinton, J., Kerber, R., Khabaza, T., Reinartz, T., Shearer, C., & Wirth, R. (2000). *CRISP-DM 1.0: Step-by-step data mining guide*. SPSS.
 
-Congreso de la República de Colombia. (2012). *Ley Estatutaria 1581 de 2012, por la cual se dictan disposiciones generales para la protección de datos personales*. Diario Oficial No. 48.587.
+Contreras, M. S. (2026, 19 de noviembre). *Estandarización de pipelines y control de calidad de datos* [Sesión de clase]. Seminario de Grado II, Especialización en Ciencia de Datos, Universidad Santo Tomás.
 
-Hosmer, D. W., Lemeshow, S., & Sturdivant, R. X. (2013). *Applied logistic regression* (3.ª ed.). Wiley. https://doi.org/10.1002/9781118548387
+Fisher, R. A. (1936). The use of multiple measurements in taxonomic problems. *Annals of Eugenics, 7*(2), 179–188. https://doi.org/10.1111/j.1469-1809.1936.tb02137.x
+
+Fisher, R. A. (1988). *Iris* [Conjunto de datos]. UCI Machine Learning Repository. https://doi.org/10.24432/C56C76
 
 Juca Maldonado, F. (2025, 6 de mayo). *Podcast #29: Cómo escribir un artículo científico de alto impacto (guía paso a paso)* [Video]. YouTube. https://www.youtube.com/watch?v=xzr1CqtO2UQ
 

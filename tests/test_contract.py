@@ -1,16 +1,17 @@
 """Pruebas del Contrato de Datos (contract testing): el contrato, el validador,
-el generador de datos y el modelo deben coincidir."""
+los datos de Iris y el modelo deben coincidir."""
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
 
-from src.data_validation import feature_fields, load_contract, verify_contract_examples
-from src.generate_data import COLUMNS, generate_dataset
+from src.validate_data import (feature_fields, load_contract, validate_dataset, validate_record,
+                                 verify_contract_examples)
+from src.utils import load_config
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTRACT = load_contract(ROOT / "contracts" / "data_contract.json")
+CONTRACT = load_contract(ROOT / "data_contract.json")
 
 
 def test_contract_has_valid_and_invalid_examples():
@@ -30,27 +31,31 @@ def test_every_field_is_fully_specified():
         assert {"name", "role", "type", "required", "nullable", "description"} <= spec.keys(), spec["name"]
         if spec["type"] in {"integer", "number"}:
             assert "min" in spec and "max" in spec, f"{spec['name']} necesita un rango lógico"
-        if spec["type"] == "string" and spec["role"] == "feature":
-            assert spec.get("allowed_values"), f"{spec['name']} necesita un dominio"
 
 
 def test_field_examples_satisfy_their_own_field_rules():
-    from src.data_validation import validate_record
-
     record = {f["name"]: f["example"] for f in CONTRACT["fields"]}
     _, issues = validate_record(record, CONTRACT)
     assert issues == []
 
 
-def test_generator_schema_matches_contract():
+def test_iris_schema_matches_contract():
+    pytest.importorskip("sklearn")
+    from src.prepare import load_iris_rows
+
+    rows = load_iris_rows()
     expected = [f["name"] for f in CONTRACT["fields"]] + [CONTRACT["training_data"]["target"]["name"]]
-    assert COLUMNS == expected
+    assert len(rows) == 150 and list(rows[0]) == expected
 
 
-def test_generator_is_deterministic():
-    a, _ = generate_dataset(50, 0.1, 2, seed=7)
-    b, _ = generate_dataset(50, 0.1, 2, seed=7)
-    assert a == b
+def test_all_150_real_iris_flowers_satisfy_the_contract():
+    """Los rangos y reglas del contrato no rechazan ninguna flor real de Iris."""
+    pytest.importorskip("sklearn")
+    from src.prepare import load_iris_rows
+
+    rows = [{k: str(v) for k, v in r.items()} for r in load_iris_rows()]
+    result = validate_dataset(list(rows[0]), rows, CONTRACT, load_config()["validation"])
+    assert result["summary"]["invalid_rows"] == 0 and result["gate_passed"] is True
 
 
 def test_model_features_follow_contract_order():
@@ -59,4 +64,4 @@ def test_model_features_follow_contract_order():
 
     pre = build_preprocessor(CONTRACT)
     used = [col for _, _, cols in pre.transformers for col in cols]
-    assert sorted(used) == sorted(f["name"] for f in feature_fields(CONTRACT))
+    assert used == [f["name"] for f in feature_fields(CONTRACT)]

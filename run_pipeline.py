@@ -59,12 +59,12 @@ class Stage:
 
 
 STAGES: tuple[Stage, ...] = (
-    Stage("data", "src.generate_data:run", "Ingesta del extracto del CRM (sintético) -> data/raw"),
-    Stage("contract", "src.data_validation:run_contract_check",
+    Stage("data", "src.prepare:ingest", "Carga Iris con sklearn.load_iris() (src/prepare.py) -> data/raw/iris.csv"),
+    Stage("contract", "src.validate_data:run_contract_check",
           "Verificación del Contrato de Datos con sus ejemplos válidos e inválidos"),
-    Stage("validate", "src.data_validation:run",
+    Stage("validate", "src.validate_data:run",
           "Validación de tipos, nulos, rangos, dominios y reglas + cuarentena + puerta de calidad"),
-    Stage("prepare", "src.prepare:run", "Partición estratificada train/test"),
+    Stage("prepare", "src.prepare:run", "Partición 80/20 estratificada -> train.csv y test.csv"),
     Stage("train", "src.train:run", "Entrenamiento + validación cruzada + registro en MLflow"),
     Stage("evaluate", "src.evaluate:run", "Métricas en test + puertas de calidad del modelo"),
     Stage("predict", "src.predict:run", "Inferencia de prueba protegida por el contrato"),

@@ -1,4 +1,4 @@
-"""Etapa 'train': entrenamiento con validación cruzada y registro en MLflow."""
+"""Etapa 'train': Random Forest con validación cruzada y registro en MLflow (experimento Proyecto_Final_Grado)."""
 from __future__ import annotations
 
 import logging
@@ -14,13 +14,14 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 
-from src.data_validation import feature_fields, load_contract, primary_key
+from src.validate_data import feature_fields, load_contract, primary_key
 from src.features import build_preprocessor, to_model_frame
+from src.prepare import check_no_leakage
 from src.utils import (ensure_parent, load_config, path_from_config, rel, require_inputs,
                        setup_logging, sha256_file, utc_now, write_json)
 
 LOGGER = logging.getLogger("pipeline.train")
-CV_SCORING = ["roc_auc", "f1", "precision", "recall", "accuracy"]
+CV_SCORING = ["accuracy", "f1_macro", "precision_macro", "recall_macro"]
 
 
 def build_pipeline(contract: dict[str, Any], config: dict[str, Any]) -> Pipeline:
@@ -52,7 +53,7 @@ def _log_to_mlflow(config, contract, pipeline, X, params, cv_metrics, data_sha) 
         report = path_from_config(config, "validation_report")
         if report.exists():
             mlflow.log_artifact(str(report), artifact_path="calidad_datos")
-        signature = infer_signature(X, pipeline.predict_proba(X)[:, 1])
+        signature = infer_signature(X, pipeline.predict(X))
         mlflow.sklearn.log_model(
             pipeline,
             name=ml["registered_model_artifact"],
@@ -73,7 +74,11 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
     seed = config["project"]["random_seed"]
     target = contract["training_data"]["target"]["name"]
 
-    df = pd.read_csv(train_path, dtype={primary_key(contract): str})
+    pk = primary_key(contract)
+    df = pd.read_csv(train_path, dtype={pk: str})
+    test_path = path_from_config(config, "test_data")
+    if test_path.exists():  # fail-fast: no se entrena si hay fuga de datos train/test
+        check_no_leakage(df, pd.read_csv(test_path, dtype={pk: str}), pk)
     X, y = to_model_frame(df, contract), df[target].astype(int)
     pipeline = build_pipeline(contract, config)
 
@@ -90,6 +95,9 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
                     cv_metrics[f"cv_{metric}_std"])
 
     pipeline.fit(X, y)
+    train_accuracy = round(float(pipeline.score(X, y)), 4)
+    cv_metrics["train_accuracy"] = train_accuracy
+    LOGGER.info("  accuracy en train = %.4f (se compara con test en la etapa evaluate)", train_accuracy)
     model_path = ensure_parent(path_from_config(config, "model"))
     joblib.dump(pipeline, model_path)
     LOGGER.info("Modelo entrenado y serializado -> %s", rel(model_path))
@@ -115,12 +123,12 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
         "params": params,
         "cv_metrics": cv_metrics,
         "train_data": {"path": rel(train_path), "sha256": data_sha, "rows": len(X),
-                       "positive_rate": round(float(y.mean()), 4)},
+                       "class_distribution": {str(k): int(v) for k, v in y.value_counts().sort_index().items()}},
         "environment": {"python": platform.python_version(), "platform": platform.platform(),
                         **{p: version(p) for p in ("scikit-learn", "pandas", "numpy", "joblib")}},
     }
     write_json(path_from_config(config, "model_metadata"), metadata)
-    return {"cv_roc_auc": cv_metrics["cv_roc_auc_mean"], "cv_f1": cv_metrics["cv_f1_mean"],
+    return {"cv_accuracy": cv_metrics["cv_accuracy_mean"], "cv_f1_macro": cv_metrics["cv_f1_macro_mean"],
             "mlflow_run_id": run_id}
 
 
